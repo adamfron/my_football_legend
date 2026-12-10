@@ -48,6 +48,12 @@ body reactions are applied through the same interval. Finite swing recoil
 can use the dissipated pair work. A supported boot or torso keeps its existing
 owner. A general boot, shin and pitch manifold remains a dependency.
 
+The support gate tests remembered boot and torso surfaces at the selected
+limb event. It uses both the free-flight and supported samples with the
+existing signed-gap tolerance. A positively clear remembered surface leaves
+the two limb constraints eligible for the existing pair solve. The original
+contact consumer still evaluates support at subsequent chronological events.
+
 Reference gaps measure the undeformed geometry. This edition models zero
 elastic storage and reports negative gaps as unresolved overlap evidence.
 Measured normal impulse and ball linear/rotational energy remain meaningful.
@@ -76,7 +82,38 @@ has −16.902 mm. A second player takes a retained boot touch at
 The scoped H recheck exposes an unresolved composed-leg geometry event at
 4318.925 s on the second player. G v2 advances the 650 ms window. The
 boot and shin sequence localizes the failure to the contact continuation.
+In the final 4.859 ms of the second tick, the two boot support projections
+move the sampled ball endpoint 32.516 mm from the free-flight endpoint.
+Using the same final anatomy, the free-flight endpoint already intersects
+both shins. The projection reduces the first player's overlap from
+32.432 to 16.902 mm and deepens the second player's from 17.238 to
+33.985 mm.
 Neither overlap has a supported compression, work and unloading account.
+The [frozen H load input](performance/pr228/h-71-58-failure-input.json.gz)
+preserves the state that triggers the geometry halt. The
+[compact receipt](performance/pr228/receipts.json) also retains the two
+independent prototype event-budget halts at 3.819 s and 134.387 s. The first
+reapplied a zero-restitution law to an isolated shin and the second changed
+an in-tick pair during grounded-leg yielding. The candidate scopes its new
+law to patches carried from before the canonical tick and passes the
+independent 134.387 s frozen control.
+
+In the first native-a full attempt, the event budget expired at 1370.975 s.
+A remembered left-boot patch was still listed after it stopped applying
+support. The subsequent opposed shin responses treated the shins separately.
+From the [same frozen tick](performance/pr228/h-native-a-halt-input.json.gz),
+the geometric support gate allows two damped pressure responses and one
+non-restituting pair. The largest ball-work residual is 3.11 × 10⁻¹⁵ J.
+The tick and 650 ms continuation finish with at least 6.152 mm clearance at
+the sampled endpoints of the involved boots and shins. G v2 still reproduces
+the frozen event-budget halt.
+
+The final paired attempt reaches 1021.875 s, after the earlier 984.100 s
+geometry halt. Its new frozen interval begins with two carried left-shin
+overlaps of 55.255 mm and 18.335 mm while their boots are clear. A G v2
+replay of that same H input commits the tick and increases the planted shin
+overlap to 81.432 mm. The failure requires a multi-player limb manifold and
+finite body yielding even when boot support is absent.
 
 At 41:56, F registers a retained boot touch by `footballer_pro_1_4` at
 2516.024958 s and retains another at 2516.246894 s. At the end of the first
@@ -99,14 +136,31 @@ commit without the existing perceived planning inputs and can miss or be
 interrupted at a real contact. Recovery uses its reference bounds with the
 available support, stance phase and physical reach. Asymmetric and stress
 morphology controls exercise different leg paths with the same reference.
+In an instrumented 40 s paired H window these owners called the locomotion,
+ground-pass and recovery references 27,648, 2 and 362 times respectively.
+That window recorded one pass release, one reception and one observed second
+touch.
+
+The stance path comes from PR218. Pass-time forecasts use the bounded
+observational path established by PR219–PR221. The unsuccessful late body
+placement from PR220 remains historical evidence. Joint and boot transforms
+use the PR225 hierarchy, and PR226 supplies the coupled impact accounting.
+[PR218](PR218_CANONICAL_ARTICULATED_BODY_AND_GAIT.md)
+· [PR219](PR219_BALL_ANTICIPATION_AND_TECHNICAL_PREPARATION.md)
+· [PR220](PR220_LEARNED_MOTOR_PREPARATION.md)
+· [PR221](PR221_ANTICIPATORY_RECEPTION.md)
+· [PR225](PR225_UNIFIED_FULL_BODY_SKELETON.md)
+· [PR226](PR226_PHYSICAL_CONTACT_AND_FOOTBALL_CONTINUITY.md).
 
 The gait shares the sinusoidal lift term within a stance advance. The pass
 sampler skips deriving the unused stroke-acceleration bound for intervals
 entirely before or after an active swing. Both reuse existing dynamics and
 foot geometry. Existing football attributes continue to enter through their
-current movement and strike capabilities. H adds no rating. A dedicated
-cause-and-effect study across attribute values and ordinary pressured
-receptions remains open.
+current movement and strike capabilities. A controlled technique change
+from 10 to 90 increases the pending pass plan's maximum foot speed with
+the same input ball. The planned movement leaves the ball untouched until
+physical execution. Population-wide attribute and pressured-reception
+validation remains open.
 
 ## G v2 baseline balance and performance
 
@@ -129,14 +183,48 @@ The gait and pass work removed by source inspection has no established
 end-to-end speedup. Run cost ablations serially, at the same tick count,
 fixture and observer mode.
 
+Two paired 800-tick profiled runs in reversed order yielded mean tick times
+of 7.93/7.18 ms for G, 7.50/7.43 ms for contact-only and 7.40/7.58 ms for H.
+Peak sampled heap was 172.3/172.1, 172.4/175.9 and 161.1/159.9 MiB respectively.
+Other corpus processes shared the machine and ordering reversed the CPU
+ranking. These runs give instrumented observations of the three variants.
+
+The final support-gate source was profiled on the same 800 ticks.
+Concurrent match runs also shared the machine during this comparison.
+
+| Selection    |        Mean / P95 / P99 | Process CPU | Peak sampled heap |
+| ------------ | ----------------------: | ----------: | ----------------: |
+| G v2         | 6.84 / 11.68 / 17.78 ms |    7,922 ms |         172.5 MiB |
+| Contact-only | 6.47 / 11.34 / 17.79 ms |    7,594 ms |         179.2 MiB |
+| H            | 6.41 / 10.98 / 16.70 ms |    7,141 ms |         159.5 MiB |
+
+Peak process RSS was about 369,000 KiB in all three selections. These readings
+describe the instrumented workload. An isolated repeat is needed to
+attribute a stable performance difference to a mechanism.
+
 ## Evidence and gate status
 
 The five PR227 checks preserve archived contact, support, grounded recovery,
-independent contact and endline throw evidence. The two PR228 benchmarks
-provide exact timings, compact receipts and frozen inputs at physical halts.
+independent contact and endline throw evidence. Together with 71:58, the
+new checkpoint runner covers 52:57, 63:12.875, 89:51.125, independent
+134.387 s and 41:56. The PR228 checkpoint and match runners provide exact
+timings, compact receipts and frozen inputs at physical halts.
+
+The five source-bound restart fixtures give the same placement, legal release
+and first ball movement in G v2 and H. Paired kickoff restarts at 140.600 s,
+native-a throw-in at 151.125 s, independent corner at 155.425 s, its earlier
+variant at 124.275 s and the native-a endline throw at 316.625 s. Both throws
+preserve the two-metre opponent requirement and the thrower's second-touch
+restriction. [Restart receipt](performance/pr228/restart-controls.json).
+
+The H renderer control checks canonical world positions, rotations and boot
+patches through 32 ticks of the ordinary pass fixture. Each tick also
+compares the replay frame after native JSON round trip and exercises the
+frame used on seek.
 
 ```sh
 node --experimental-transform-types --import ./scripts/registerTypescriptLoader.mjs scripts/benchmarkPr228Checkpoints.mjs --editions=D,E,F,G,contact,H
+node --experimental-transform-types --import ./scripts/registerTypescriptLoader.mjs scripts/benchmarkPr228Restarts.mjs --check
 node --experimental-transform-types --import ./scripts/registerTypescriptLoader.mjs scripts/benchmarkPr228Matches.mjs paired H --seconds=180 --trace
 node --experimental-transform-types --import ./scripts/registerTypescriptLoader.mjs scripts/benchmarkPr228Matches.mjs paired H --seconds=600 --trace
 node --experimental-transform-types --import ./scripts/registerTypescriptLoader.mjs scripts/benchmarkPr228Matches.mjs paired H --half --trace
@@ -147,6 +235,55 @@ Use the `native-a` and `independent` fixture names for the remaining archived
 starts. The independent 134.387 s checkpoint is a loaded G native fixture and
 supports G, contact and H. Runner wall-clock failures and recorded
 `physical_contact` halts have separate reporting.
+
+## Ordinary development matches
+
+The three archived kickoffs and the untuned `pr228-development-untuned` seed
+all clear the 180 s and 600 s stages. At both stages their native hashes match
+the first H draft. The later terminal receipts retain the onset of a halt,
+the score, football events, support episodes, pauses and performance counters.
+Pose checks sampled the canonical skeleton throughout the runs.
+
+| Start               | First H attempt            | H with geometric support gate        |
+| ------------------- | -------------------------- | ------------------------------------ |
+| lab-mw3xhr6o        | Geometry at 984.100 s      | Geometry at 1021.875 s, 0–0          |
+| pr222-native-a      | Event budget at 1370.975 s | Geometry at 1651.208 s, 0–0          |
+| Independent PR214   | Event budget at 1691.590 s | Same event budget at 1691.590 s, 0–0 |
+| Untuned development | Geometry at 1253.507 s     | Same geometry at 1253.507 s, 1–0     |
+
+On the independent start the final unresolved tick spends its event budget
+on 17 bounded search frontiers without a limb impact. The untuned seed
+executes two observed defender wins and a goal before the rigid overlap
+failure. Actual second touches occur in ordinary play, while the
+source-bound 41:56 regression remains.
+
+The four final traces record 437 committed composed-limb responses and
+425 encounter identifiers summed across fixtures. They record zero
+responses using the carried-contact law across canonical ticks. The
+supported same-tick native-a pair and the explicit detection of unsupported
+carried geometry are the demonstrated effects of this candidate.
+
+The final native-a run passes its old halt from kickoff. A later left-shin
+impulse is followed by 4.247 mm of unsupported right-shin overlap in the
+same encounter. All four attempts stopped before halftime. The current
+candidate completed **0 of 4 halves and 0 of 4 full matches**. The sealed
+confirmation starts were reserved.
+
+| Start               | Loss episodes / ended by recovery | Median recovery | Invalid / sampled poses |        Mean / P95 / P99 |
+| ------------------- | --------------------------------: | --------------: | ----------------------: | ----------------------: |
+| lab-mw3xhr6o        |                     1,318 / 1,312 |         1.875 s |              0 / 22,462 | 5.94 / 10.09 / 15.07 ms |
+| pr222-native-a      |                     1,957 / 1,955 |         1.875 s |              0 / 36,322 |  5.62 / 9.82 / 14.15 ms |
+| Independent PR214   |                     1,935 / 1,930 |         1.850 s |              0 / 37,202 |  5.38 / 9.16 / 13.97 ms |
+| Untuned development |                     1,663 / 1,660 |         1.900 s |              0 / 27,566 | 6.03 / 10.43 / 15.30 ms |
+
+These are traced tick timings. A majority of loss onsets had an opponent
+load recorded in the preceding tick in the first H attempts. That temporal
+association and the observed episode duration need further calibration.
+The [source-bound receipts](performance/pr228/receipts.json) also record
+the slips, corrective steps, touches, opponent wins, shots, goals, restarts,
+ball-work residuals and the exact native halt inputs.
+
+## Integration verdicts
 
 | Gate                       | Decision                                                                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

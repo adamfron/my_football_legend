@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -11,8 +11,12 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const root = resolve(option('source-root') ?? '.');
 const output = resolve(option('output') ?? '.benchmark-artifacts/pr228');
-const editions = (option('editions') ?? 'D,E,F,G,contact,H').split(',');
+const frozen = option('frozen-halt');
+const editions = (option('editions') ?? (frozen ? 'G,contact,H' : 'D,E,F,G,contact,H')).split(',');
 const selectedCase = option('case');
+const ticks = Number(option('ticks') ?? (frozen ? 1 : 26));
+assert.ok(Number.isInteger(ticks) && ticks > 0, 'Choose a positive number of ticks');
+assert.ok(!frozen || !selectedCase, 'Choose an archived case or a frozen halt input');
 const rootImport = (path) => import(pathToFileURL(resolve(root, path)));
 const simulation = (file) => rootImport(`src/core/matchSimulation/${file}.ts`);
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -84,6 +88,9 @@ const run = (saved, actorId, edition) => {
   assert.ok(['D', 'E', 'F', 'G', 'contact', 'H'].includes(edition));
   const selection = selectPr224Body(saved);
   delete selection.experimentalDynamicBalance;
+  delete selection.experimentalPersistentContact;
+  delete selection.experimentalMotorPrimitives;
+  if (!['contact', 'H'].includes(edition)) delete selection.persistentBallContact;
   if (edition === 'D') delete selection.experimentalComposedLegContact;
   if (!['D', 'E'].includes(edition))
     selection.experimentalComposedLegContact = 'composed-leg-impulse-dev-v2';
@@ -99,7 +106,7 @@ const run = (saved, actorId, edition) => {
   const start = digest(state);
   const rows = [];
   let failureInput;
-  for (let tick = 0; tick < 26 && !state.safetyHalt; tick++) {
+  for (let tick = 0; tick < ticks && !state.safetyHalt; tick++) {
     const before = state;
     const observed = captureReceptionStep(() => stepTacticalMatch(before, dt), {
       mechanics: true,
@@ -159,9 +166,16 @@ const run = (saved, actorId, edition) => {
 };
 
 mkdirSync(output, { recursive: true });
-for (const [name, file, select, actor] of cases) {
+const sources = frozen
+  ? [[basename(frozen, '.json.gz'), frozen, (state) => state]]
+  : cases.map(([name, file, select, actor]) => [
+      name,
+      `docs/performance/${file}.json.gz`,
+      select,
+      actor,
+    ]);
+for (const [name, path, select, actor] of sources) {
   if (selectedCase && selectedCase !== name) continue;
-  const path = `docs/performance/${file}.json.gz`;
   const bytes = readFileSync(resolve(root, path));
   const source = { path, sha256: hash(bytes) };
   const saved = select(JSON.parse(gunzipSync(bytes)));

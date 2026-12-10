@@ -68,6 +68,7 @@ import {
 import { resolveDefensiveChallenge, type ChallengeDiagnostic } from './defensiveChallenges';
 import { executeFootContact } from './footContact';
 import {
+  ballBodyClearance,
   ballLinearImpulse,
   COMPOSED_LIMB_IMPACT,
   measureBallContactWork,
@@ -107,6 +108,7 @@ import {
   physicalStrikeBall,
   withPhysicalStrikeBall,
 } from './pendingStrike';
+import { TEMPORAL_STRIKE } from './temporalFootTrajectory';
 
 type EventLegHit = Extract<
   NonNullable<ReturnType<typeof firstComposedLegContact>>,
@@ -824,13 +826,16 @@ export const advancePendingStrikeInterval = (
         previousCentre: intervalFoot(c.player, c.contact.foot, 0).position,
       })),
     ];
-    const advanceBall = (t: number) => {
-      const flight = integrateBallFlight(ball, t, state.ballEnvironment);
+    const advanceBall = (
+      t: number,
+      flight = integrateBallFlight(ball, t, state.ballEnvironment),
+      surfaces?: ContactCandidate[],
+    ) => {
       if (!hasSupport || t === 0) return flight;
       const supported = supportContinuousBodyContacts(
         flight.position,
         flight.velocity,
-        supportSurfacesAt(t),
+        surfaces ?? supportSurfacesAt(t),
         t,
       );
       return { ...flight, ...supported };
@@ -1384,7 +1389,27 @@ export const advancePendingStrikeInterval = (
       state = beforeSearch;
       break;
     }
-    const incoming = event.at > 0 ? advanceBall(event.at) : ball;
+    // A remembered boot or torso can be clear while the two shins are loaded.
+    // Sample both paths before advancing the cursor, on the same support
+    // trajectories used by the race. A projection cannot certify its own clearance.
+    const supportsAtImpact =
+      persistentContacts && hasSupport && event.legHit ? supportSurfacesAt(event.at) : undefined;
+    const freeAtImpact = supportsAtImpact
+      ? event.at > 0
+        ? integrateBallFlight(ball, event.at, state.ballEnvironment)
+        : ball
+      : undefined;
+    const incoming = event.at > 0 ? advanceBall(event.at, freeAtImpact, supportsAtImpact) : ball;
+    const limbPairUnobstructed =
+      !hasSupport ||
+      Boolean(
+        freeAtImpact &&
+          supportsAtImpact?.every(
+            (patch) =>
+              ballBodyClearance(freeAtImpact.position, patch) > TEMPORAL_STRIKE.distanceTolerance &&
+              ballBodyClearance(incoming.position, patch) > TEMPORAL_STRIKE.distanceTolerance,
+          ),
+      );
     elapsed += event.at;
     const unchangedBall = state.ball;
     state = advanceBallState(
@@ -1804,7 +1829,7 @@ export const advancePendingStrikeInterval = (
       const surface = (value: typeof leg) =>
         coupledLimbImpulse ? composedContactSurface(value) : `${value.foot}_${value.region}`;
       const legacyOther =
-        !hasSupport &&
+        limbPairUnobstructed &&
         (coupledLimbImpulse || leg.region === 'shin') &&
         priorLeg === state.lastBallContact &&
         priorLeg?.leg &&
@@ -1837,7 +1862,7 @@ export const advancePendingStrikeInterval = (
         activePatches.length > 1 &&
         activePatches.some((patch) => sameContactPatch(patch, primaryPatch));
       const sustainedPrimary =
-        !hasSupport && activePatches
+        limbPairUnobstructed && activePatches
           ? touchingLegOf(finalPlayers.find((p) => p.id === actor.id)!, leg)
           : undefined;
       const findSustainedPair = (primary: NonNullable<typeof sustainedPrimary>) => {

@@ -1,5 +1,11 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { measureBallContactWork, resolveOpposingBallContactImpulse } from './ballContactResolution';
+import { stepTacticalMatch } from './matchSimulation';
+import { tacticalMatchStateSchema, type TacticalMatchState } from './matchState';
+import { captureReceptionStep } from './receptionTrace';
 import {
   persistentBallContactSchema,
   recordPersistentBallContact,
@@ -55,5 +61,33 @@ describe('persistent composed ball contact', () => {
     ]);
     expect(account.surfaceWork).toBeGreaterThan(0);
     expect(account.contactFrameWork).toBeLessThan(0);
+  });
+
+  it('resolves an opposing shin pair after remembered boot support has physically cleared', () => {
+    const input = tacticalMatchStateSchema.parse(
+      JSON.parse(
+        gunzipSync(readFileSync('docs/performance/pr228/h-native-a-halt-input.json.gz')).toString(),
+      ),
+    ) as unknown as TacticalMatchState;
+    const legacy = { ...input };
+    delete legacy.experimentalMotorPrimitives;
+    delete legacy.experimentalPersistentContact;
+    delete legacy.persistentBallContact;
+    expect(stepTacticalMatch(legacy, 0.025).safetyHalt?.reason).toBe(
+      'pendingStrikeInterval.event_budget',
+    );
+
+    const { state, events } = captureReceptionStep(() => stepTacticalMatch(input, 0.025), {
+      mechanics: true,
+      contactWork: true,
+    });
+    const pair = events.filter(({ source }) => source.endsWith('opposingShinContacts'));
+    expect(pair).toHaveLength(1);
+    expect(state.safetyHalt).toBeUndefined();
+    expect(state.time).toBeCloseTo(input.time + 0.025, 9);
+    let continuation = state;
+    for (let tick = 1; tick < 26; tick++) continuation = stepTacticalMatch(continuation, 0.025);
+    expect(continuation.safetyHalt).toBeUndefined();
+    expect(continuation.time).toBeCloseTo(input.time + 0.65, 9);
   });
 });

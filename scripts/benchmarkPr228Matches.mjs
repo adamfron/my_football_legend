@@ -14,6 +14,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 const [fixture, edition, ...args] = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const profile = args.includes('--profile');
+const profileEvery = option('profile-every') && Number(option('profile-every'));
 const traced = args.includes('--trace');
 const half = args.includes('--half');
 const seconds = option('seconds') === undefined ? Infinity : Number(option('seconds'));
@@ -22,6 +23,10 @@ assert.ok(['paired', 'native-a', 'independent', 'development'].includes(fixture)
 assert.ok(['F', 'G', 'contact', 'H'].includes(edition));
 assert.ok(seconds > 0);
 assert.ok(!half || seconds === Infinity, 'Choose a duration or one half');
+assert.ok(
+  profileEvery === undefined || (profile && Number.isInteger(profileEvery) && profileEvery > 0),
+  'Profile sampling requires --profile and a positive tick count',
+);
 const root = resolve(option('source-root') ?? '.');
 const folder = resolve(option('output') ?? '.benchmark-artifacts/pr228');
 const sourcePath = (path) => resolve(root, path);
@@ -120,7 +125,9 @@ const basename = `${fixture}-${edition}-${half ? 'half' : seconds === Infinity ?
 const output = (suffix) => resolve(folder, `${basename}-${suffix}`);
 const write = (suffix, data) => writeFileSync(output(suffix), data);
 mkdirSync(folder, { recursive: true });
-const profiler = profile ? new PerformanceProfiler({ enabled: true }) : undefined;
+const profiler = profile
+  ? new PerformanceProfiler({ enabled: true, sampleEveryTicks: profileEvery })
+  : undefined;
 const gc = { count: 0, milliseconds: 0 };
 const observer = new PerformanceObserver((list) => {
   for (const entry of list.getEntries()) {
@@ -136,7 +143,7 @@ const counters = {
   retainedBootContacts: 0,
   observedSecondTouches: 0,
   bodyImpactTimes: 0,
-  shinContacts: 0,
+  composedLimbContacts: 0,
   ownerChanges: 0,
   defenderWins: 0,
   shots: 0,
@@ -168,6 +175,9 @@ const goals = [],
 const geometry = { checked: 0, invalid: 0, projectionAndValidationMs: 0 };
 const search = { calls: 0, samples: 0, peakSamples: 0, budgetExits: 0, milliseconds: 0 };
 const work = { committedResponses: 0, surfaceJ: 0, contactFrameJ: 0, maximumResidualJ: 0 };
+const encounterIds = new Set();
+const persistent = { responses: 0, continuations: 0, maximumUnmodeledOverlapM: 0 };
+const milestones = [];
 let peakHeapMiB = 0,
   ticks = 0,
   before = state;
@@ -236,7 +246,7 @@ while (
     if (impact.kind === 'impact' && impact.at > before.time) count('bodyImpactTimes', impact.at);
   }
   for (const hit of state.lastLimbContacts ?? []) {
-    if (hit.at > before.time) counters.shinContacts++;
+    if (hit.at > before.time) counters.composedLimbContacts++;
   }
   if (state.lastChallenge?.outcome === 'clean_win') count('defenderWins', state.lastChallenge.id);
   count('shots', state.lastShot?.shotId);
@@ -259,6 +269,19 @@ while (
       work.maximumResidualJ = Math.max(
         work.maximumResidualJ,
         Math.abs(event.detail.account.residual),
+      );
+    } else if (event.source === 'pendingStrikeInterval.persistentBallContact') {
+      if (event.detail.encounterId) encounterIds.add(event.detail.encounterId);
+      persistent.responses++;
+      persistent.continuations += Number(event.detail.continuing);
+    } else if (
+      event.source === 'pendingStrikeInterval.persistentLegGap' &&
+      event.detail.referenceGapMetres < 0 &&
+      event.detail.modeledCompressionMetres === 0
+    ) {
+      persistent.maximumUnmodeledOverlapM = Math.max(
+        persistent.maximumUnmodeledOverlapM,
+        -event.detail.referenceGapMetres,
       );
     }
   }
@@ -320,6 +343,20 @@ while (
   }
   if (ticks % 40 === 0)
     peakHeapMiB = Math.max(peakHeapMiB, process.memoryUsage().heapUsed / 2 ** 20);
+  if (ticks === 7200 || ticks === 24000 || state.status === 'half_time') {
+    milestones.push({
+      at: state.time,
+      status: state.status,
+      ticks,
+      score: state.score,
+      nativeHash: stateHash(state),
+    });
+    write(
+      'milestones.json',
+      JSON.stringify({ fixture, edition, sourceId, contactOwnerSha256, milestones }, null, 2) +
+        '\n',
+    );
+  }
   if (ticks % 2400 === 0) {
     console.log(JSON.stringify({ fixture, edition, ticks, at: state.time, status: state.status }));
   }
@@ -372,6 +409,7 @@ const receipt = {
     ticks,
     score: state.score,
     periods,
+    milestones,
     goals,
     halt: state.safetyHalt ?? null,
   },
@@ -392,6 +430,7 @@ const receipt = {
   geometry,
   search: traced ? search : null,
   work: traced ? work : null,
+  persistent: traced ? { ...persistent, encountersObserved: encounterIds.size } : null,
   cost: {
     node: process.version,
     os: `${os.platform()} ${os.arch()}`,
