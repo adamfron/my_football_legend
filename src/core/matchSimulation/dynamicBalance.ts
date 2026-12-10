@@ -16,6 +16,7 @@ import {
 import { deriveLowerBodyGeometry } from './lowerBodyGeometry';
 import type { MatchPlayerState, TacticalMatchState } from './matchState';
 import { endPerformanceSpan, startPerformanceSpan } from './performanceProfiling';
+import { motorPrimitivesFor } from './motorPrimitives';
 
 const GRAVITY = 9.81;
 const MAX_TILT = 0.5;
@@ -201,19 +202,26 @@ const planRecovery = (
     (f) => f !== stance.support && f !== activeArticulatedFoot(state, player.id),
   );
   if (!stance.support || !foot) return;
-  const remaining = Math.max(0.05, stance.stepSeconds - stance.elapsed);
+  const primitive = motorPrimitivesFor(state)?.recovery;
+  const span = primitive ? startPerformanceSpan('motor_recovery_primitive') : undefined;
+  const remaining = Math.max(
+    primitive?.minimumSwingSeconds ?? 0.05,
+    stance.stepSeconds - stance.elapsed,
+  );
   const distance = Math.hypot(disturbance.x, disturbance.y);
-  const reachFraction = Math.min(1, 0.23 / distance);
+  const reachFraction = Math.min(1, (primitive?.maximumCorrectionMetres ?? 0.23) / distance);
   const target = {
     x: stance[foot].x + disturbance.x * reachFraction,
     y: stance[foot].y + disturbance.y * reachFraction,
-    z: 0.04,
+    z: primitive?.landingHeightMetres ?? 0.04,
   };
   if (
     Math.hypot(target.x - stance[foot].x, target.y - stance[foot].y, target.z - stance[foot].z) >
     SWING_METRES_PER_SECOND * remaining
-  )
+  ) {
+    endPerformanceSpan('motor_recovery_primitive', span);
     return;
+  }
   try {
     deriveLowerBodyGeometry(
       {
@@ -228,6 +236,8 @@ const planRecovery = (
     return { foot, target };
   } catch {
     return;
+  } finally {
+    endPerformanceSpan('motor_recovery_primitive', span);
   }
 };
 

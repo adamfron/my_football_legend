@@ -1,5 +1,15 @@
 # MatchEngine integration architecture
 
+## PR228 experimental H
+
+H is a Single Match Lab selection over G v2. Native saves declare the contact
+and motor versions, and the contact-only recipe provides a comparison against
+integrated H. The shared interval still decides chronological ball contact.
+Reusable references feed the existing stance, pass and recovery controllers.
+The canonical skeleton remains the single pose source for physical geometry
+and presentation. The maintained profile remains PR201/B.
+[PR228 report](../PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 ## PR224 experimental body integration
 
 The executable maintained recipe is PR201/B. E is an additional schema-validated

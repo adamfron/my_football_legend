@@ -1,5 +1,15 @@
 # Current-source holistic mechanism inventory — PR214
 
+## PR228 experimental contact and motor scope
+
+H starts from G v2 and adds a bounded composed-leg encounter to the existing
+contact consumer. A lab recipe enables contact by itself for comparison. H
+also executes the shared step, low-pass preparation and corrective-step
+references in their existing owners. Optional native encounter state preserves
+physical continuity through reload; replay exposes it as evidence. Promotion
+depends on compliant response, subsequent football action and full-match
+evidence. [PR228 report](../PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 ## PR227 balance and support scope
 
 `dynamic-balance-dev-v1` added a 3D COM observation, bounded pitch/roll,
