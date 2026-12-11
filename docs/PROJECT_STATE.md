@@ -3,6 +3,9 @@
 PR228 udostępnia eksperymentalny wariant H w Single Match Lab. Baza pomiarów to
 G v2 z merge PR227. H sprawdza pamięć kontaktu między krokami oraz trzy
 wzorce motoryczne w istniejących kontrolerach. Profil utrzymywany to PR201/B.
+Po poprawce docisku przy murawie replay od 71:58.875 przechodzi 26 kroków
+bez zatrzymania i bez nakładania nóg na piłkę powyżej tolerancji w próbkach.
+Wszystkie cztery ponowione próby H zatrzymały się przed przerwą.
 Decyzja dla H to **RETAIN_EXPERIMENTAL**.
 [Raport PR228](PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
 

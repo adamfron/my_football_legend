@@ -2,7 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { selectPr224Body } from '../../../scripts/pr224Scenarios';
+import { projectArticulatedBody } from './articulatedBody';
 import { measureBallContactWork, resolveOpposingBallContactImpulse } from './ballContactResolution';
+import { BALL_RADIUS } from './ballFlight';
+import { composedLegGap } from './composedLegContact';
+import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import { withFullBodySkeleton } from './fullBodySkeleton';
 import { stepTacticalMatch } from './matchSimulation';
 import { tacticalMatchStateSchema, type TacticalMatchState } from './matchState';
 import { captureReceptionStep } from './receptionTrace';
@@ -11,6 +17,8 @@ import {
   recordPersistentBallContact,
   retainPersistentBallContact,
 } from './persistentBallContact';
+import { MOTOR_PRIMITIVES_EDITION, PERSISTENT_CONTACT_EDITION } from './physicalIntegrationEdition';
+import { TEMPORAL_STRIKE } from './temporalFootTrajectory';
 
 const left = { actorId: 'player', surface: 'left_shin', normalImpulse: 0.4 } as const;
 const right = { actorId: 'player', surface: 'right_shin', normalImpulse: 0.3 } as const;
@@ -89,5 +97,47 @@ describe('persistent composed ball contact', () => {
     for (let tick = 1; tick < 26; tick++) continuation = stepTacticalMatch(continuation, 0.025);
     expect(continuation.safetyHalt).toBeUndefined();
     expect(continuation.time).toBeCloseTo(input.time + 0.65, 9);
+  });
+
+  it('clears both players’ leg geometry through the archived 71:58.875 pressure sequence', () => {
+    const archive = JSON.parse(
+      gunzipSync(readFileSync('docs/performance/pr224-native-a-halt.json.gz')).toString(),
+    ) as { before: TacticalMatchState };
+    const input = {
+      ...withFullBodySkeleton(selectPr224Body(archive.before)),
+      experimentalComposedLegContact: 'composed-leg-impulse-dev-v2',
+      experimentalDynamicBalance: GROUNDED_RECOVERY_BALANCE,
+      experimentalPersistentContact: PERSISTENT_CONTACT_EDITION,
+      experimentalMotorPrimitives: MOTOR_PRIMITIVES_EDITION,
+    };
+    let state = tacticalMatchStateSchema.parse(input) as unknown as TacticalMatchState;
+    for (let tick = 1; tick <= 26; tick++) {
+      state = stepTacticalMatch(state, 0.025);
+      expect(state.safetyHalt, `tick ${tick}`).toBeUndefined();
+      const ball = vector(state.ball.x, state.ball.y, state.ball.height ?? BALL_RADIUS);
+      for (const id of ['footballer_pro_9_7', 'footballer_pro_1_19']) {
+        const player = state.players.find((p) => p.id === id)!;
+        const body = projectArticulatedBody(state, player)!;
+        for (const side of ['left', 'right'] as const) {
+          for (const region of ['shin', 'thigh'] as const) {
+            const surface = `${side}_${region}` as const;
+            expect(
+              composedLegGap(body.geometry, surface, ball),
+              `${tick} ${id} ${surface}`,
+            ).toBeGreaterThanOrEqual(-TEMPORAL_STRIKE.distanceTolerance);
+          }
+          const boot = body.geometry[side].foot;
+          const bootGap =
+            Math.hypot(ball.x - boot.x, ball.y - boot.y, ball.z - boot.z) -
+            BALL_RADIUS -
+            TEMPORAL_STRIKE.footRadius;
+          expect(bootGap, `${tick} ${id} ${side}_boot`).toBeGreaterThanOrEqual(
+            -TEMPORAL_STRIKE.distanceTolerance,
+          );
+        }
+      }
+    }
+    expect(state.time).toBeCloseTo(archive.before.time + 0.65, 9);
+    expect(state.ball.ownerId ?? null).toBeNull();
   });
 });

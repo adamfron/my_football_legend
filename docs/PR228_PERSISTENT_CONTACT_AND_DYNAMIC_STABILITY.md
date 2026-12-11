@@ -30,6 +30,42 @@ Baseline `1eac69eba467996a0996f2524d303203286a5817` points to tree
 archive's source hash. The existing G v1 replay checks remain useful for
 historical continuity. The G v2 controls explicitly select grounded recovery.
 
+## Follow-up at 71:58.875
+
+The first measured shin overlap in the previous H sequence is about 0.315 mm
+at 4318.918304 s. It precedes the first boot touch by about 0.12 ms. The two
+boot support projections occur after the overlap has begun.
+
+The chronological solver now lets a loaded swing yield in a confirmed
+two-player shin encounter near the pitch. It rebases the remaining swing from
+the ankle at contact and uses the existing recoil limit and measured
+contact-frame work. It also covers a shin striking a ball on the pitch
+when the previous tick recorded a nearby shin touch from another player.
+The existing opposing-pressure geometry still governs the damped response.
+A positive gap supplies no impulse.
+
+During this encounter the free-flight search can split at the pitch impacts
+reported by the shared integrator. Each smooth section uses a bound on the
+ball's acceleration and an endpoint separating-plane bound. This applies to
+affine boot motion with the symmetric reduced leg geometry and no active ball
+support. All sections share the existing cap of 192 geometry samples per
+search and the interval keeps its cap of 16 events per tick. The numerical
+distance tolerance stays at 0.1 µm. The replay used at most 13 events in a tick
+and 192 samples in a search.
+
+The 26-tick native replay advances from 4318.875 s to 4319.525 s and ends with
+the ball loose. At the second tick boundary the original player's right shin
+has 4.717 mm clearance. The regression test checks both boots, shins and
+thighs of both players at each tick boundary. An additional audit sampled
+65 instants in each of 71 chronological segments. Its smallest signed gap
+was −0.100 µm (rounded), within the existing tolerance. The smallest sampled
+gap is an observation over this replay. General multi-surface support and
+calibrated elastic work remain open.
+
+The other five checkpoint windows reproduce their previous terminal hashes
+in G v2, contact-only and H. G v2 also reproduces its 71:58 terminal hash.
+The restart runner reproduces all five archived releases in G v2 and H.
+
 ## Chronological owner, overlap and material assumptions
 
 The existing shared interval consumes the actual swept leg and ball geometry,
@@ -74,7 +110,7 @@ range for a guarded, moving shin remain uncalibrated. [Mills, ch. 5](https://shu
 
 ## Archived contact and football continuity
 
-At 71:58.875 the first shared tick ends with 6.810 mm left-shin and 8.888 mm
+Before the follow-up, at 71:58.875 the first shared tick ends with 6.810 mm left-shin and 8.888 mm
 right-shin clearance in G v2 and both new selections. One tick later the
 original player's right boot has +0.010 mm reference gap and the right shin
 has −16.902 mm. A second player takes a retained boot touch at
@@ -236,7 +272,7 @@ starts. The independent 134.387 s checkpoint is a loaded G native fixture and
 supports G, contact and H. Runner wall-clock failures and recorded
 `physical_contact` halts have separate reporting.
 
-## Ordinary development matches
+## Ordinary development matches before the 71:58 follow-up
 
 The three archived kickoffs and the untuned `pr228-development-untuned` seed
 all clear the 180 s and 600 s stages. At both stages their native hashes match
@@ -266,7 +302,7 @@ carried geometry are the demonstrated effects of this candidate.
 The final native-a run passes its old halt from kickoff. A later left-shin
 impulse is followed by 4.247 mm of unsupported right-shin overlap in the
 same encounter. All four attempts stopped before halftime. The current
-candidate completed **0 of 4 halves and 0 of 4 full matches**. The sealed
+candidate at that point completed **0 of 4 halves and 0 of 4 full matches**. The sealed
 confirmation starts were reserved.
 
 | Start               | Loss episodes / ended by recovery | Median recovery | Invalid / sampled poses |        Mean / P95 / P99 |
@@ -283,6 +319,23 @@ The [source-bound receipts](performance/pr228/receipts.json) also record
 the slips, corrective steps, touches, opponent wins, shots, goals, restarts,
 ball-work residuals and the exact native halt inputs.
 
+## Full-match H reruns after the 71:58 follow-up
+
+The four full-match attempts restarted at kickoff. All four passed 180 s and
+600 s with the same native milestone hashes. Each stopped before halftime at
+the same contact and with the same native input bytes as the previous attempt.
+
+| Start               | Halt time   | Solver result                    |
+| ------------------- | ----------: | -------------------------------- |
+| lab-mw3xhr6o         |  1021.875 s | Unresolved leg-contact geometry  |
+| pr222-native-a      |  1651.208 s | Unresolved leg-contact geometry  |
+| Independent PR214   |  1691.590 s | Interval event budget            |
+| Untuned development |  1253.507 s | Unresolved leg-contact geometry  |
+
+H completed **0 of 4 halves and 0 of 4 full matches**. The sealed confirmation
+starts remain reserved. The [follow-up receipt](performance/pr228/continuation-7158.json)
+records the replay gap audit, exact hash comparisons and links to the frozen inputs.
+
 ## Integration verdicts
 
 | Gate                       | Decision                                                                                                                      |
@@ -294,4 +347,4 @@ ball-work residuals and the exact native halt inputs.
 | Football action continuity | Archived second touch at 41:56 still regresses relative to F.                                                                 |
 | Computational performance  | Reuse implemented. Overall benefit and separate CPU/memory effects remain unproven.                                           |
 | Full-match stability       | Requires the staged results and four complete development matches before promotion.                                           |
-| Overall                    | RETAIN_EXPERIMENTAL. Prioritize a certified boot/shin/pitch contact interval, then repeat continuation and matched long runs. |
+| Overall                    | RETAIN_EXPERIMENTAL. Investigate the frozen full-match halts and certify the wider boot/shin/pitch contact interval.          |

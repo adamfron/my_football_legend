@@ -86,6 +86,7 @@ import {
 import { findFirstBallContact, resolveBallRebound, type ContactCandidate } from './ballFlight';
 import {
   BALL_PHYSICS,
+  type GroundImpactEvent,
   ZERO_BALL_SPIN,
   dragAcceleration,
   firstGroundImpactTime,
@@ -238,6 +239,20 @@ export const advancePendingStrikeInterval = (
   const coupledLimbImpulse = moved.experimentalComposedLegContact === 'composed-leg-impulse-dev-v2';
   const dynamicBalance = Boolean(moved.experimentalDynamicBalance);
   const persistentContacts = Boolean(moved.experimentalPersistentContact && composedLegs);
+  // Use one tick of gravitational fall as the height band for pitch pressure.
+  const pitchPressureCeiling = BALL_RADIUS + (BALL_PHYSICS.gravity * dt ** 2) / 2;
+  const recentPitchShins = persistentContacts
+    ? input.lastLimbContacts?.filter(
+        (contact) =>
+          contact.at >= start - dt &&
+          contact.leg?.region === 'shin' &&
+          contact.point.z <= pitchPressureCeiling,
+      )
+    : undefined;
+  const firstPitchActor = recentPitchShins?.[0]?.playerId;
+  let pitchPressureActive = Boolean(
+    recentPitchShins?.some((contact) => contact.playerId !== firstPitchActor),
+  );
   const traceWork = contactWorkTraceEnabled();
   const clusterIds = multiBodyParticipants(input, dt);
   // Direct interval callers supply the same authoritative pre/moved snapshots.
@@ -450,11 +465,13 @@ export const advancePendingStrikeInterval = (
       stopSwing,
       limbImpact,
       swingYield,
+      parkSwingBeforeRecoil,
     }: {
       torsoImpact?: boolean;
       stopSwing?: 'left' | 'right';
       limbImpact?: boolean;
       swingYield?: SwingYield;
+      parkSwingBeforeRecoil?: boolean;
     } = {},
   ) => {
     const old = finalPlayers.find((q) => q.id === p.id)!;
@@ -508,11 +525,14 @@ export const advancePendingStrikeInterval = (
           : undefined;
       if (stance && swingYield) {
         const { foot, x, y } = swingYield;
+        const from = p.articulatedStance![foot];
         const shifted = {
           ...stance,
-          [foot]: { ...stance[foot], x: stance[foot].x + x, y: stance[foot].y + y },
+          [foot]:
+            parkSwingBeforeRecoil && p.articulatedStance!.support === stance.support
+              ? { ...from, x: from.x + x, y: from.y + y }
+              : { ...stance[foot], x: stance[foot].x + x, y: stance[foot].y + y },
         };
-        const from = p.articulatedStance![foot];
         const to = shifted[foot];
         if (
           Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) <=
@@ -739,7 +759,14 @@ export const advancePendingStrikeInterval = (
         }),
       };
     state = recordExecution(state, 'ground-contact', 'pendingStrikeInterval.integrateBallFlight');
-    const freeFlight = integrateBallFlight(ball, seconds, state.ballEnvironment);
+    const pitchImpacts: GroundImpactEvent[] | undefined =
+      pitchPressureActive && recheckLegs?.size && seconds <= 0.025 ? [] : undefined;
+    const freeFlight = integrateBallFlight(
+      ball,
+      seconds,
+      state.ballEnvironment,
+      pitchImpacts ? (event) => pitchImpacts.push(event) : undefined,
+    );
     let integrated = freeFlight;
     const candidates: ContactCandidate[] = finalPlayers
       .filter(
@@ -1145,7 +1172,38 @@ export const advancePendingStrikeInterval = (
     if (composedLegs) {
       let freeBallAcceleration: number | undefined;
       let freeBallPrefix: { until: number; acceleration: number } | undefined;
+      let freeBallSections: { end: number; acceleration: number }[] | undefined;
       let deadline = Math.min(seconds, ...events.map((e) => e.at));
+      if (
+        !hasSupport &&
+        pitchImpacts?.length &&
+        state.ballEnvironment?.groundContact === 'event-v1'
+      ) {
+        // The ball position is continuous through a pitch impact, while its
+        // velocity is not. Keep the CCD bounds on each smooth segment and use
+        // the same search cache and event budget across the boundaries.
+        freeBallSections = [];
+        let { velocity, spin } = ball;
+        const acceleration = (rolling: boolean) => {
+          if (rolling)
+            return (
+              BALL_PHYSICS.rollingDeceleration * state.ballEnvironment!.rollingResistanceMultiplier
+            );
+          const drag = dragAcceleration(velocity);
+          const lift = magnusAcceleration(velocity, spin);
+          return Math.hypot(
+            drag.x + lift.x,
+            drag.y + lift.y,
+            drag.z + lift.z - BALL_PHYSICS.gravity,
+          );
+        };
+        for (const impact of pitchImpacts) {
+          freeBallSections.push({ end: impact.at, acceleration: acceleration(false) });
+          velocity = impact.outgoingVelocity;
+          spin = impact.outgoingSpin;
+        }
+        freeBallSections.push({ end: seconds, acceleration: acceleration(!freeFlight.airborne) });
+      }
       if (
         !supports.length &&
         seconds <= 0.025 &&
@@ -1181,21 +1239,20 @@ export const advancePendingStrikeInterval = (
             y: drag.y + lift.y,
             z: -BALL_PHYSICS.gravity + drag.z + lift.z,
           };
+          const groundAt = firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z);
           const lowest = hasSupport
             ? minimumQuadratic(ball.position.z, ball.velocity.z, acceleration.z / 2, seconds)
             : ball.position.z +
               Math.min(0, ball.velocity.z) * seconds +
               0.5 * Math.min(0, acceleration.z) * seconds ** 2;
-          const noGroundImpact = dynamicBalance
-            ? firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z) > horizon
-            : lowest > BALL_RADIUS;
+          const noGroundImpact = dynamicBalance ? groundAt > horizon : lowest > BALL_RADIUS;
           if (noGroundImpact && bootsClear(acceleration))
             freeBallAcceleration = Math.hypot(acceleration.x, acceleration.y, acceleration.z);
           else if (dynamicBalance && !supports.length) {
             // A contact or ground crossing farther down the interval does not
             // invalidate a shorter, provably unprojected flight prefix. This
             // bound prunes search branches only. It creates no event or impulse.
-            const impact = firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z);
+            const impact = groundAt;
             let high = Math.min(horizon, impact);
             let low = 0;
             for (let i = 0; i < 12; i++) {
@@ -1288,6 +1345,7 @@ export const advancePendingStrikeInterval = (
             ballSpeed,
             tightenIndividualKneeBound: coupledLimbImpulse,
             ...(recheckSurfaces ? { recheckSurfaces } : {}),
+            ...(pitchPressureActive && recheckSurfaces ? { certifySeparation: true } : {}),
             ...(freeBallAcceleration !== undefined &&
             left.accelerationBound === 0 &&
             right.accelerationBound === 0
@@ -1295,6 +1353,12 @@ export const advancePendingStrikeInterval = (
               : {}),
             ...(freeBallPrefix && left.accelerationBound === 0 && right.accelerationBound === 0
               ? { freeBallPrefix }
+              : {}),
+            ...(freeBallSections &&
+            !hasIndividualLowerBody(p.bodyMorphology) &&
+            left.accelerationBound === 0 &&
+            right.accelerationBound === 0
+              ? { freeBallSections }
               : {}),
           },
           footSupports.filter((c) => c.player.id === p.id).map((c) => c.contact.foot),
@@ -1828,6 +1892,16 @@ export const advancePendingStrikeInterval = (
       const earlierLeg = state.lastLimbContacts?.at(-2);
       const surface = (value: typeof leg) =>
         coupledLimbImpulse ? composedContactSurface(value) : `${value.foot}_${value.region}`;
+      const recentGroundedOpponentShin =
+        persistentContacts &&
+        priorLeg?.playerId !== actor.id &&
+        priorLeg?.leg?.region === 'shin' &&
+        leg.region === 'shin' &&
+        priorLeg.point.z <= BALL_RADIUS + TEMPORAL_STRIKE.distanceTolerance;
+      const returnsToSurface =
+        earlierLeg?.playerId === actor.id &&
+        earlierLeg.leg &&
+        surface(earlierLeg.leg) === surface(leg);
       const legacyOther =
         limbPairUnobstructed &&
         (coupledLimbImpulse || leg.region === 'shin') &&
@@ -1835,9 +1909,7 @@ export const advancePendingStrikeInterval = (
         priorLeg?.leg &&
         (coupledLimbImpulse || priorLeg.leg.region === 'shin') &&
         (priorLeg.playerId !== actor.id || surface(priorLeg.leg) !== surface(leg)) &&
-        earlierLeg?.playerId === actor.id &&
-        earlierLeg.leg &&
-        surface(earlierLeg.leg) === surface(leg)
+        (returnsToSurface || recentGroundedOpponentShin)
           ? finalPlayers.find((p) => p.id === priorLeg.playerId)
           : undefined;
       const legGeometryAt = (player: MatchPlayerState) => (t: number) =>
@@ -1884,6 +1956,13 @@ export const advancePendingStrikeInterval = (
       };
       const sustainedPair = sustainedPrimary ? findSustainedPair(sustainedPrimary) : undefined;
       const other = sustainedPair ? sustainedPair.player : legacyOther;
+      const pitchPressure =
+        persistentContacts &&
+        leg.region === 'shin' &&
+        legacyOther &&
+        legacyOther.id !== actor.id &&
+        priorLeg &&
+        Math.max(priorLeg.point.z, incoming.position.z) <= pitchPressureCeiling;
       const touching = sustainedPair
         ? sustainedPair.contact
         : legacyOther && priorLeg?.leg && touchingLegOf(legacyOther, priorLeg.leg);
@@ -2186,8 +2265,13 @@ export const advancePendingStrikeInterval = (
         const pairCompression = loadedPair ? (simultaneous?.dissipated ?? 0) : 0;
         // The loaded swing can spend part of the work lost by this normal
         // compression. The planted ankle has no impulse-driven DOF here.
+        const groundedSwing =
+          persistentContacts &&
+          leg.region === 'shin' &&
+          incoming.position.z <= BALL_RADIUS + TEMPORAL_STRIKE.distanceTolerance &&
+          recentPitchShins?.some((contact) => contact.playerId !== actor.id);
         const pressingSwing =
-          plantedShinPressure && pressure && impulse
+          (groundedSwing || (pressure && (plantedShinPressure || pitchPressure))) && impulse
             ? swingReaction(
                 actor,
                 event.legHit,
@@ -2197,6 +2281,11 @@ export const advancePendingStrikeInterval = (
                 ]).contactFrameWork,
               )
             : undefined;
+        const yieldUnderPitchPressure = pressingSwing && (groundedSwing || pitchPressure);
+        if (yieldUnderPitchPressure) {
+          pitchPressureActive = true;
+          trackLeg(actor.id, leg);
+        }
         if (simultaneous && jointPrimary && touching && other?.id === actor.id) {
           rebasePlayer(reaction(loadedActor, touching.leg.point, simultaneous.impulses[1]), {
             limbImpact: true,
@@ -2207,6 +2296,7 @@ export const advancePendingStrikeInterval = (
         } else {
           rebasePlayer(loadedActor, {
             limbImpact: true,
+            parkSwingBeforeRecoil: Boolean(yieldUnderPitchPressure),
             swingYield:
               simultaneous && jointPrimary
                 ? swingReaction(actor, jointPrimary, simultaneous.impulses[0], pairCompression)

@@ -3,7 +3,11 @@ import type { PhysicalBall } from './ballPhysics';
 import type { composeArticulatedLegs } from './articulatedBody';
 import { deriveLowerBodyGeometry } from './lowerBodyGeometry';
 import type { MatchPlayerState } from './matchState';
-import { composedJointAcceleration, type JointMotion } from './composedLegCurvature';
+import {
+  composedJointAcceleration,
+  minimumQuadratic,
+  type JointMotion,
+} from './composedLegCurvature';
 import { TEMPORAL_STRIKE } from './temporalFootTrajectory';
 
 type Geometry = NonNullable<ReturnType<typeof composeArticulatedLegs>>;
@@ -27,11 +31,13 @@ const mix = (a: FlightPoint, b: FlightPoint, t: number) => ({
 type Motion = JointMotion & {
   ballSpeed: number;
   recheckSurfaces?: ReadonlySet<Capsule['region']>;
+  certifySeparation?: boolean;
   tightenIndividualKneeBound?: boolean;
   /** Set only for a bounded free ball curve and affine boot anchors. */
   ballAcceleration?: number;
   /** A shorter prefix can be certified before a possible bounce or support projection. */
   freeBallPrefix?: { until: number; acceleration: number };
+  freeBallSections?: ReadonlyArray<{ end: number; acceleration: number }>;
 };
 
 /** Bounds exact IK motion around the sampled pose. The square roots are enclosed
@@ -385,7 +391,12 @@ export const firstComposedLegContact = (
 
   // Advance a single time prefix for the union of the capsules. An exhausted
   // search can then report the same certified frontier for every surface.
-  const search = (a: number, b: number, possible: typeof candidates): Hit | undefined => {
+  const search = (
+    a: number,
+    b: number,
+    possible: typeof candidates,
+    sectionAcceleration?: number,
+  ): Hit | undefined => {
     if (!possible.length) return;
     const t = (a + b) / 2,
       half = (b - a) / 2;
@@ -426,7 +437,9 @@ export const firstComposedLegContact = (
     });
     const prefix = movement.freeBallPrefix;
     const ballAcceleration =
-      movement.ballAcceleration ?? (prefix && b <= prefix.until ? prefix.acceleration : undefined);
+      sectionAcceleration ??
+      movement.ballAcceleration ??
+      (prefix && b <= prefix.until ? prefix.acceleration : undefined);
     const acceleration =
       remaining.length && ballAcceleration !== undefined
         ? composedJointAcceleration(current.g, movement, t, half)
@@ -449,6 +462,49 @@ export const firstComposedLegContact = (
           const chordError = (bound: number) => ((bound + ballAcceleration) * half ** 2) / 2;
           const projected = (point: FlightPoint, endpoint: FlightPoint) =>
             dot(minus(point, endpoint), delta) / distance;
+          if (movement.certifySeparation) {
+            const span = b - a;
+            const rechecking = movement.recheckSurfaces?.has(mid.region);
+            const clearInDirection = (direction: FlightPoint) => {
+              const support = (point: FlightPoint, endpoint: FlightPoint, radius: number) =>
+                dot(minus(point, endpoint), direction) - radius - BALL_RADIUS;
+              const clear = (gap: number, endGap: number, curvature: number) => {
+                const quadratic = (curvature + ballAcceleration) / 2;
+                const slope = (endGap - gap) / span - quadratic * span;
+                return (
+                  minimumQuadratic(gap, slope, quadratic, span) >
+                  (rechecking ? -distanceTolerance : 0)
+                );
+              };
+              return (
+                clear(
+                  support(begin.ball.position, from.from, from.radius),
+                  support(end.ball.position, to.from, to.radius),
+                  fromAcceleration,
+                ) &&
+                clear(
+                  support(begin.ball.position, from.to, from.distalRadius),
+                  support(end.ball.position, to.to, to.distalRadius),
+                  toAcceleration,
+                )
+              );
+            };
+            if (clearInDirection(mix({ x: 0, y: 0, z: 0 }, delta, 1 / distance))) return false;
+            if (rechecking) {
+              const entry = sampleCapsule(from, begin.ball.position);
+              if (
+                entry.distance > 0 &&
+                clearInDirection(mix({ x: 0, y: 0, z: 0 }, entry.delta, 1 / entry.distance))
+              )
+                return false;
+              const exit = sampleCapsule(to, end.ball.position);
+              if (
+                exit.distance > 0 &&
+                clearInDirection(mix({ x: 0, y: 0, z: 0 }, exit.delta, 1 / exit.distance))
+              )
+                return false;
+            }
+          }
           // A relative endpoint deviates from its chord by at most A*dt²/8,
           // including along the fixed separating normal.
           return (
@@ -469,7 +525,20 @@ export const firstComposedLegContact = (
           );
         });
     }
-    return search(a, t, remaining) ?? search(t, b, remaining);
+    return (
+      search(a, t, remaining, sectionAcceleration) ?? search(t, b, remaining, sectionAcceleration)
+    );
   };
+  if (movement.freeBallSections) {
+    let a = 0;
+    for (const section of movement.freeBallSections) {
+      const b = Math.min(seconds, section.end);
+      if (b <= a) continue;
+      const hit = search(a, b, candidates, section.acceleration);
+      if (hit || b === seconds) return hit;
+      a = b;
+    }
+    return search(a, seconds, candidates);
+  }
   return search(0, seconds, candidates);
 };

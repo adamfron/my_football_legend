@@ -1,0 +1,746 @@
+{
+  "comparisonCommit": "7ef5feb94458da0846130bbd17bc46bc8ebb8f6e",
+  "contactOwnerSha256": "720ac350af06134322123d1a338c4837b4733c13cebf1bc93bfa0e39aed2e5dc",
+  "composedLegSearchSha256": "91a455fcf31c94ff2d5262d995cef3c3b3239b14d10f1fe29bd67d081cae34e6",
+  "checkpoint": {
+    "source": {
+      "path": "docs/performance/pr224-native-a-halt.json.gz",
+      "sha256": "f38cdddb2189315b90a1da7d2b02202bfcd1d7f5b86a6e1d49839aa2be40a7a1"
+    },
+    "edition": "H",
+    "dtSeconds": 0.025,
+    "ticks": 26,
+    "initialSha256": "37fdab676e559a57a4764a43af172218e698eb167054a35b0e592cec1b466340",
+    "terminalSha256": "1655081688724feaf546bfb9e0b9bba51a480e62d9711289bbeaea910337d278",
+    "finalAt": 4319.525000001389,
+    "finalOwner": null,
+    "halt": null,
+    "firstTickGapsM": {
+      "leftBoot": 0.04953909437453914,
+      "leftShin": 0.006810441335142872,
+      "leftThigh": 0.1844028942557709,
+      "rightBoot": 0.1254983678730928,
+      "rightShin": 0.008887829156937005,
+      "rightThigh": 0.0948114141338106
+    },
+    "secondTickGapsM": {
+      "leftBoot": 0.020406335645386423,
+      "leftShin": 0.023974636421656023,
+      "leftThigh": 0.25581010559509837,
+      "rightBoot": 0.008220680564003227,
+      "rightShin": 0.004716767998359281,
+      "rightThigh": 0.2192884656544939
+    },
+    "eventLimit": 16,
+    "largestEventCount": 13,
+    "sampleLimit": 192,
+    "largestSearchSampleCount": 192,
+    "internalGapSampling": {
+      "scope": "Boots, shins and thighs of footballer_pro_9_7 and footballer_pro_1_19",
+      "segments": 71,
+      "samplesPerSegment": 65,
+      "distanceToleranceM": 1e-7,
+      "smallestGap": {
+        "surface": "footballer_pro_9_7:right_shin",
+        "at": 4318.927574381863,
+        "gapM": -9.999895543566506e-8
+      },
+      "minimumBySurface": [
+        {
+          "surface": "footballer_pro_1_19:left_thigh",
+          "at": 4318.875000001399,
+          "gapM": 0.3698012916695329
+        },
+        {
+          "surface": "footballer_pro_1_19:right_thigh",
+          "at": 4318.875000001399,
+          "gapM": 0.13788844042999537
+        },
+        {
+          "surface": "footballer_pro_1_19:left_shin",
+          "at": 4318.875000001399,
+          "gapM": 0.3849180682917765
+        },
+        {
+          "surface": "footballer_pro_1_19:right_shin",
+          "at": 4318.975399302616,
+          "gapM": -2.493126122216083e-10
+        },
+        {
+          "surface": "footballer_pro_1_19:left_boot",
+          "at": 4318.913705942175,
+          "gapM": 0.4470211766457738
+        },
+        {
+          "surface": "footballer_pro_1_19:right_boot",
+          "at": 4318.975399302616,
+          "gapM": 0.0029562929111788955
+        },
+        {
+          "surface": "footballer_pro_9_7:left_thigh",
+          "at": 4318.887515069562,
+          "gapM": 0.1602007531148933
+        },
+        {
+          "surface": "footballer_pro_9_7:right_thigh",
+          "at": 4318.875000001399,
+          "gapM": 0.04214721566593409
+        },
+        {
+          "surface": "footballer_pro_9_7:left_shin",
+          "at": 4318.887515069562,
+          "gapM": -8.826593622668355e-11
+        },
+        {
+          "surface": "footballer_pro_9_7:right_shin",
+          "at": 4318.9275743818625,
+          "gapM": -9.999895543566506e-8
+        },
+        {
+          "surface": "footballer_pro_9_7:left_boot",
+          "at": 4318.91241444064,
+          "gapM": 0.011243019902699755
+        },
+        {
+          "surface": "footballer_pro_9_7:right_boot",
+          "at": 4318.9275743818625,
+          "gapM": 0.0004323344076638119
+        }
+      ]
+    }
+  },
+  "checkpointComparisons": [
+    {
+      "name": "134.387s",
+      "source": {
+        "path": "docs/performance/pr227-grounded-recovery-independent-halt.json.gz",
+        "sha256": "53ea4fed58fca12f19c8065126e41a25c1c2916e8c1c9deaad9132f040890179"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "52434fbb37f21ca9d08ee492ac6f8245d23e7047b5c9d0c1405ae8744584f8b1",
+          "matchesPrevious": true,
+          "at": 135.02500000001356,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "e41aa639ed60a99543d529bdf8b541a207f14cd08c6542adc8665a08f2aacec7",
+          "matchesPrevious": true,
+          "at": 135.02500000001356,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "80eda275411f2e624eb987820079700e333fe56a38c46c5c162311f7bc4a76e9",
+          "matchesPrevious": true,
+          "at": 135.02500000001356,
+          "halt": null
+        }
+      }
+    },
+    {
+      "name": "41:56",
+      "source": {
+        "path": "docs/performance/pr224-full-match-checkpoints.json.gz",
+        "sha256": "1d94274171c1c3ff35239570638256f93a70eafa5846d10149e44bb48987c469"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "bc54337789e1029dca904136dafee1f86d241bc4e28792673e098a32ce910f16",
+          "matchesPrevious": true,
+          "at": 2516.6500000047727,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "3396bd53f1b767bc99e43391501862895556df9b5b8c0122d44184cb9516afbc",
+          "matchesPrevious": true,
+          "at": 2516.6500000047727,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "f5ecd2c46ea71de89c88fd43871c941aaf310fe00241e49e941104c033304039",
+          "matchesPrevious": true,
+          "at": 2516.6500000047727,
+          "halt": null
+        }
+      }
+    },
+    {
+      "name": "52:57",
+      "source": {
+        "path": "docs/performance/pr226-knee-thigh-checkpoint.json.gz",
+        "sha256": "2e667ae5cf439462b1faa3004b0357419594c6e22ed6772b5025cf40beb1ac5e"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "174b19e1a9cf92c8718ef1894310c2add87f6c2104b749abd0b840a9ae2a93b2",
+          "matchesPrevious": true,
+          "at": 3177.80000000152,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "f85ea11e251d7d2e26e46326c7a08c94c60c3bf8ddc9c811fd21d6b0d51f0484",
+          "matchesPrevious": true,
+          "at": 3177.80000000152,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "ea7320e1f824f09c4404758c130c5d67a0f1708ef58b0b19b7178ca2fe929f0c",
+          "matchesPrevious": true,
+          "at": 3177.80000000152,
+          "halt": null
+        }
+      }
+    },
+    {
+      "name": "63:12.875",
+      "source": {
+        "path": "docs/performance/pr226-ground-graze-checkpoint.json.gz",
+        "sha256": "2403a7008821d472a94eb93a95155f71e11b0648f0f6eabaca35cc3926ae1844"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "1c5587fe8ef18e1506702acd604c7ca4c72b41c96cd46c0da18643cd71db7b21",
+          "matchesPrevious": true,
+          "at": 3793.52500000376,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "d3aca7876677f3908baf6907362e33cdd3a0212ddc7376899a3e243fe9625a4a",
+          "matchesPrevious": true,
+          "at": 3793.52500000376,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "ff0d1a650c1f47724af31cd2f4a9252a1d6e19d27d77dce2cee04d208c9782c3",
+          "matchesPrevious": true,
+          "at": 3793.52500000376,
+          "halt": null
+        }
+      }
+    },
+    {
+      "name": "71:58.875",
+      "source": {
+        "path": "docs/performance/pr224-native-a-halt.json.gz",
+        "sha256": "f38cdddb2189315b90a1da7d2b02202bfcd1d7f5b86a6e1d49839aa2be40a7a1"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "2945274cb3d6f924251ce2e9fbfd84fc89ac949ba53b48231add5ee44b29286a",
+          "matchesPrevious": true,
+          "at": 4319.525000001389,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "f65fa67ec979f4451dc11e4ef52f7b16abd9725dde2589c6009de21a960ec176",
+          "matchesPrevious": false,
+          "at": 4319.525000001389,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "1655081688724feaf546bfb9e0b9bba51a480e62d9711289bbeaea910337d278",
+          "matchesPrevious": false,
+          "at": 4319.525000001389,
+          "halt": null
+        }
+      }
+    },
+    {
+      "name": "89:51.125",
+      "source": {
+        "path": "docs/performance/pr226-late-shin-pinch-checkpoint.json.gz",
+        "sha256": "c5786003f2d1a0aebebcc77e278eb5c56033b69087ea3521f1a690135b254052"
+      },
+      "profiles": {
+        "G": {
+          "terminalSha256": "162aaeaec702ef43b6b4738b06033a84ce72c38480cce33c70844aae89f84cec",
+          "matchesPrevious": true,
+          "at": 5391.774999986004,
+          "halt": null
+        },
+        "contact": {
+          "terminalSha256": "b6ba60b33c48347a6220e93bd3e6ffa4d9fb0aa85a46a1ba3cf3a0381b70465d",
+          "matchesPrevious": true,
+          "at": 5391.774999986004,
+          "halt": null
+        },
+        "H": {
+          "terminalSha256": "644c636fd1a307d4d5a591be73ecc627d41865586eba921ba140fb3aed5585bc",
+          "matchesPrevious": true,
+          "at": 5391.774999986004,
+          "halt": null
+        }
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "fixture": "paired",
+      "seed": "lab-mw3xhr6o",
+      "archive": {
+        "path": "docs/performance/pr224-full-match-paired.json",
+        "sha256": "30fc75746a37d9dcf87e13b0e425f74a3faef094d89d7a9917e9f8adee1f3737",
+        "kickoffHash": "ea893255dab1a3c3996c497a5aaadf3a7e7611359b948d67eef0ddd73d50ef2f"
+      },
+      "outcome": {
+        "at": 1021.8749999993445,
+        "status": "first_half",
+        "ticks": 40875,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "periods": [],
+        "milestones": [
+          {
+            "at": 180.0000000000238,
+            "status": "first_half",
+            "ticks": 7200,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "fbb46a7f8afffd0a0874673c2f50f1c9cd8180f8b30411f25354bbd8a828cdf4"
+          },
+          {
+            "at": 599.9999999997282,
+            "status": "first_half",
+            "ticks": 24000,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "5de55d47d86404504546f5826c5dc69edc61bf996bd880216c72b6afc920fbe8"
+          }
+        ],
+        "goals": [],
+        "halt": {
+          "kind": "physical_contact",
+          "reason": "unresolved_composed_leg_contact_geometry",
+          "at": 1021.8749999993445,
+          "intervalStartedAt": 1021.8749999993445,
+          "actorIds": ["footballer_pro_1_12"],
+          "ball": {
+            "x": 104.69121580453596,
+            "y": 9.022484860410426,
+            "z": 0.25505499873530735
+          },
+          "velocity": {
+            "x": -15.965756051999387,
+            "y": 1.1246848122049533,
+            "z": 9.549765073684801
+          },
+          "spin": {
+            "x": 30.066197852577368,
+            "y": 82.05180127868353,
+            "z": 39.13941251920161
+          }
+        }
+      },
+      "terminal": {
+        "nativeHash": "49d23189e7ccf37de3feb4329d4d1832eda22d0ebb2427c78a62377e18f7111e",
+        "historicalHash": "7bbdfdafe5157b4bc2e9ac664f7357540c1b5a9b091c3f60d2e5a58be41a0a71",
+        "matchesHistorical": null
+      },
+      "nativeHalt": {
+        "path": "docs\\performance\\pr228\\h-support-gate-paired-halt-input.json.gz",
+        "sha256": "ec45a733c2ec452658ebf0ff0cfe87bea34d48731b62e81bcca57df5a1760df0",
+        "inputSha256": "47d342796555eaeb632e6b48047137658f5641b78f141ed55e6a776fef9a4ce5",
+        "matchesPrevious": true
+      },
+      "matchesPreviousTerminal": true,
+      "milestoneParity": [
+        {
+          "at": 180.0000000000238,
+          "matchesPrevious": true
+        },
+        {
+          "at": 599.9999999997282,
+          "matchesPrevious": true
+        }
+      ],
+      "football": {
+        "passReleases": 41,
+        "receptions": 10,
+        "retainedBootContacts": 121,
+        "observedSecondTouches": 2,
+        "bodyImpactTimes": 859,
+        "composedLimbContacts": 102,
+        "ownerChanges": 167,
+        "defenderWins": 0,
+        "shots": 1,
+        "restarts": 31
+      },
+      "geometry": {
+        "checked": 22462,
+        "invalid": 0,
+        "projectionAndValidationMs": 17112.68379999651
+      },
+      "search": {
+        "calls": 14994,
+        "samples": 64446,
+        "peakSamples": 192,
+        "budgetExits": 57,
+        "milliseconds": 4020.804200002508
+      },
+      "persistent": {
+        "responses": 102,
+        "continuations": 0,
+        "maximumUnmodeledOverlapM": 0.05525486926973344,
+        "encountersObserved": 96
+      }
+    },
+    {
+      "fixture": "native-a",
+      "seed": "pr222-native-a",
+      "archive": {
+        "path": "docs/performance/pr224-full-match-pr222-native-a.json",
+        "sha256": "9a56ffd2689a4a2dd203df387180abc1583f56389a37790b1fe2f160190ce973",
+        "kickoffHash": "fbf084721cbe319d819d25819161b1e012a8a6d72da6efbdb0f4155f94d8f317"
+      },
+      "outcome": {
+        "at": 1651.2000000016242,
+        "status": "first_half",
+        "ticks": 66048,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "periods": [],
+        "milestones": [
+          {
+            "at": 180.0000000000238,
+            "status": "first_half",
+            "ticks": 7200,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "06494fe980dcd048a033f4eb972e658439356e15d3a42892ef9746d49a13d513"
+          },
+          {
+            "at": 599.9999999997282,
+            "status": "first_half",
+            "ticks": 24000,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "aa2dadeb5db2a52693369617c46c0a0079279d460c2115bef20e024b021ccdc9"
+          }
+        ],
+        "goals": [],
+        "halt": {
+          "kind": "physical_contact",
+          "reason": "unresolved_composed_leg_contact_geometry",
+          "at": 1651.2079550214341,
+          "intervalStartedAt": 1651.2000000016242,
+          "actorIds": ["footballer_pro_9_9"],
+          "ball": {
+            "x": 18.068459627449254,
+            "y": 44.79197326358641,
+            "z": 0.11441846086871539
+          },
+          "velocity": {
+            "x": -12.86433010674575,
+            "y": -0.3594756054773365,
+            "z": -4.056625201481082
+          },
+          "spin": {
+            "x": 8.22595284827383,
+            "y": -49.119803160847106,
+            "z": -14.038148798190607
+          }
+        }
+      },
+      "terminal": {
+        "nativeHash": "efac23f787f0f5ff069a3bcb2a5153ea7ab1d805dca65c0d7c9f45ca8ea61152",
+        "historicalHash": "24d469f0e15fa3bf1a972c14734305ffad54a18bc050b4f16205377af661bc9b",
+        "matchesHistorical": null
+      },
+      "nativeHalt": {
+        "path": "docs\\performance\\pr228\\h-support-gate-native-a-halt-input.json.gz",
+        "sha256": "54dc3060778eb1ccbe6d04cdb676428a7a82eba84196bb67b1690e068ad75c06",
+        "inputSha256": "fa4c39451ba6f4abc36f96641959d0ec222aac1f3adb6bda3f33fe36d9d1760f",
+        "matchesPrevious": true
+      },
+      "matchesPreviousTerminal": true,
+      "milestoneParity": [
+        {
+          "at": 180.0000000000238,
+          "matchesPrevious": true
+        },
+        {
+          "at": 599.9999999997282,
+          "matchesPrevious": true
+        }
+      ],
+      "football": {
+        "passReleases": 79,
+        "receptions": 23,
+        "retainedBootContacts": 220,
+        "observedSecondTouches": 4,
+        "bodyImpactTimes": 1229,
+        "composedLimbContacts": 151,
+        "ownerChanges": 310,
+        "defenderWins": 0,
+        "shots": 0,
+        "restarts": 54
+      },
+      "geometry": {
+        "checked": 36322,
+        "invalid": 0,
+        "projectionAndValidationMs": 23991.077100009203
+      },
+      "search": {
+        "calls": 27427,
+        "samples": 111481,
+        "peakSamples": 192,
+        "budgetExits": 82,
+        "milliseconds": 6205.440599998905
+      },
+      "persistent": {
+        "responses": 151,
+        "continuations": 0,
+        "maximumUnmodeledOverlapM": 0.11416462991301102,
+        "encountersObserved": 148
+      }
+    },
+    {
+      "fixture": "independent",
+      "seed": "pr215-holistic-sw-B-v1",
+      "archive": {
+        "path": "docs/performance/pr224-full-match-independent.json",
+        "sha256": "e10bba54909f50654052a6c7a8e820761b1abb4613d1deb0e1ad6e883870f3a3",
+        "kickoffHash": "f2ca5590f80e9c11b6aa23bcb28574adebaa4c7db8d0b8afad19621862c10102"
+      },
+      "outcome": {
+        "at": 1691.575000001771,
+        "status": "first_half",
+        "ticks": 67663,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "periods": [],
+        "milestones": [
+          {
+            "at": 180.0000000000238,
+            "status": "first_half",
+            "ticks": 7200,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "b287da6ce8ed314e0397daa8bdfd474e9329eea4bc96ba77b821412493af8860"
+          },
+          {
+            "at": 599.9999999997282,
+            "status": "first_half",
+            "ticks": 24000,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "bae5f8907a78cd8f72b066ccf3a50d78ee91c586b5a624e1f7c70a9962e21045"
+          }
+        ],
+        "goals": [],
+        "halt": {
+          "kind": "physical_contact",
+          "reason": "pendingStrikeInterval.event_budget",
+          "at": 1691.5897221048583,
+          "intervalStartedAt": 1691.575000001771,
+          "actorIds": [],
+          "ball": {
+            "x": 52.3650160732405,
+            "y": 31.212347588417714,
+            "z": 0.11
+          },
+          "velocity": {
+            "x": 0.023560249328389408,
+            "y": -0.12668900612617545,
+            "z": 0
+          },
+          "spin": {
+            "x": 1.3189957745766931,
+            "y": 0.24529254954584692,
+            "z": 1.835337823552156
+          }
+        }
+      },
+      "terminal": {
+        "nativeHash": "34eac7d19f3d2282498a1b9f1459a285db41893b307de1438a2cf0b355e28243",
+        "historicalHash": "f01744a4d2fd1c6e2fb502c851f505276133082e599edb8320013656481b0191",
+        "matchesHistorical": null
+      },
+      "nativeHalt": {
+        "path": "docs\\performance\\pr228\\h-independent-halt-input.json.gz",
+        "sha256": "4b6669464d9a0571824fcfa9201c3f100fb133b85130a2984b572e26ee6a9475",
+        "inputSha256": "c55b541aa654de789ac241441f11d69dcf6ebff2f4513382cbbd40cc798af5cf",
+        "matchesPrevious": true
+      },
+      "matchesPreviousTerminal": true,
+      "milestoneParity": [
+        {
+          "at": 180.0000000000238,
+          "matchesPrevious": true
+        },
+        {
+          "at": 599.9999999997282,
+          "matchesPrevious": true
+        }
+      ],
+      "football": {
+        "passReleases": 73,
+        "receptions": 16,
+        "retainedBootContacts": 166,
+        "observedSecondTouches": 3,
+        "bodyImpactTimes": 1239,
+        "composedLimbContacts": 107,
+        "ownerChanges": 225,
+        "defenderWins": 0,
+        "shots": 0,
+        "restarts": 60
+      },
+      "geometry": {
+        "checked": 37202,
+        "invalid": 0,
+        "projectionAndValidationMs": 24198.72679999441
+      },
+      "search": {
+        "calls": 20322,
+        "samples": 84619,
+        "peakSamples": 192,
+        "budgetExits": 71,
+        "milliseconds": 4894.043599995897
+      },
+      "persistent": {
+        "responses": 107,
+        "continuations": 0,
+        "maximumUnmodeledOverlapM": 0.025794842626209222,
+        "encountersObserved": 104
+      }
+    },
+    {
+      "fixture": "development",
+      "seed": "pr228-development-untuned",
+      "archive": null,
+      "outcome": {
+        "at": 1253.5000000001774,
+        "status": "first_half",
+        "ticks": 50140,
+        "score": {
+          "home": 1,
+          "away": 0
+        },
+        "periods": [],
+        "milestones": [
+          {
+            "at": 180.0000000000238,
+            "status": "first_half",
+            "ticks": 7200,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "bc5ae71cbf2623da9c01edc9d45eadd2d6a196781a2b04befbcb48c3141e9b08"
+          },
+          {
+            "at": 599.9999999997282,
+            "status": "first_half",
+            "ticks": 24000,
+            "score": {
+              "home": 0,
+              "away": 0
+            },
+            "nativeHash": "2e3db10eba0183fb4e1cbb030a96605552ae10f03f19b0c10cc6ee9a1685c660"
+          }
+        ],
+        "goals": [
+          {
+            "at": 807.4499999995395,
+            "score": {
+              "home": 1,
+              "away": 0
+            }
+          }
+        ],
+        "halt": {
+          "kind": "physical_contact",
+          "reason": "unresolved_composed_leg_contact_geometry",
+          "at": 1253.5068338301587,
+          "intervalStartedAt": 1253.5000000001774,
+          "actorIds": ["footballer_pro_9_11"],
+          "ball": {
+            "x": 8.141254054853873,
+            "y": 57.53185332050512,
+            "z": 0.13891976838403375
+          },
+          "velocity": {
+            "x": -2.2552277385318367,
+            "y": 2.117339636573634,
+            "z": 1.2679131443689142
+          },
+          "spin": {
+            "x": 15.205483327323204,
+            "y": 3.691979386917904,
+            "z": 15.719401824680588
+          }
+        }
+      },
+      "terminal": {
+        "nativeHash": "7fe8d413377173c5750cae926a011c47d35856a8af276d0c7a76340f5d25b5e9",
+        "historicalHash": "41836099cda7904e60767564b9847257463a6a7c03b788488046b5d665321202",
+        "matchesHistorical": null
+      },
+      "nativeHalt": {
+        "path": "docs\\performance\\pr228\\h-development-halt-input.json.gz",
+        "sha256": "47150d13db7e144e8111b263c2eeac10b38d4ad95f15407233e2c73e83e56ad7",
+        "inputSha256": "beeeb69db76339b8ac7fc41b7f5bca6b7bb1c4e87f996122dfd16180375a4ea2",
+        "matchesPrevious": true
+      },
+      "matchesPreviousTerminal": true,
+      "milestoneParity": [
+        {
+          "at": 180.0000000000238,
+          "matchesPrevious": true
+        },
+        {
+          "at": 599.9999999997282,
+          "matchesPrevious": true
+        }
+      ],
+      "football": {
+        "passReleases": 59,
+        "receptions": 21,
+        "retainedBootContacts": 141,
+        "observedSecondTouches": 5,
+        "bodyImpactTimes": 1016,
+        "composedLimbContacts": 77,
+        "ownerChanges": 203,
+        "defenderWins": 2,
+        "shots": 3,
+        "restarts": 41
+      },
+      "geometry": {
+        "checked": 27566,
+        "invalid": 0,
+        "projectionAndValidationMs": 19670.327799998384
+      },
+      "search": {
+        "calls": 19294,
+        "samples": 80880,
+        "peakSamples": 192,
+        "budgetExits": 78,
+        "milliseconds": 5151.196699997105
+      },
+      "persistent": {
+        "responses": 77,
+        "continuations": 0,
+        "maximumUnmodeledOverlapM": 0.07816061480987041,
+        "encountersObserved": 77
+      }
+    }
+  ]
+}
