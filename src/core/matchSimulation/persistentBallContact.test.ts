@@ -11,6 +11,7 @@ import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
 import { withFullBodySkeleton } from './fullBodySkeleton';
 import { stepTacticalMatch } from './matchSimulation';
 import { tacticalMatchStateSchema, type TacticalMatchState } from './matchState';
+import { MULTI_BODY } from './multiBodyContact';
 import { captureReceptionStep } from './receptionTrace';
 import {
   persistentBallContactSchema,
@@ -23,6 +24,29 @@ import { TEMPORAL_STRIKE } from './temporalFootTrajectory';
 const left = { actorId: 'player', surface: 'left_shin', normalImpulse: 0.4 } as const;
 const right = { actorId: 'player', surface: 'right_shin', normalImpulse: 0.3 } as const;
 const vector = (x = 0, y = 0, z = 0) => ({ x, y, z });
+
+const expectLegClearance = (state: TacticalMatchState, ids: string[]) => {
+  const ball = vector(state.ball.x, state.ball.y, state.ball.height ?? BALL_RADIUS);
+  for (const id of ids) {
+    const player = state.players.find((p) => p.id === id)!;
+    const body = projectArticulatedBody(state, player)!;
+    for (const capsule of body.geometry.capsules)
+      expect(
+        composedLegGap(body.geometry, capsule.region, ball),
+        `${state.time} ${id} ${capsule.region}`,
+      ).toBeGreaterThanOrEqual(-TEMPORAL_STRIKE.distanceTolerance);
+    for (const side of ['left', 'right'] as const) {
+      const boot = body.geometry[side].foot;
+      const gap =
+        Math.hypot(ball.x - boot.x, ball.y - boot.y, ball.z - boot.z) -
+        BALL_RADIUS -
+        TEMPORAL_STRIKE.footRadius;
+      expect(gap, `${state.time} ${id} ${side}_boot`).toBeGreaterThanOrEqual(
+        -TEMPORAL_STRIKE.distanceTolerance,
+      );
+    }
+  }
+};
 
 describe('persistent composed ball contact', () => {
   it('carries a measured two-surface load through ticks and re-arms only on clearance', () => {
@@ -114,30 +138,53 @@ describe('persistent composed ball contact', () => {
     for (let tick = 1; tick <= 26; tick++) {
       state = stepTacticalMatch(state, 0.025);
       expect(state.safetyHalt, `tick ${tick}`).toBeUndefined();
-      const ball = vector(state.ball.x, state.ball.y, state.ball.height ?? BALL_RADIUS);
-      for (const id of ['footballer_pro_9_7', 'footballer_pro_1_19']) {
-        const player = state.players.find((p) => p.id === id)!;
-        const body = projectArticulatedBody(state, player)!;
-        for (const side of ['left', 'right'] as const) {
-          for (const region of ['shin', 'thigh'] as const) {
-            const surface = `${side}_${region}` as const;
-            expect(
-              composedLegGap(body.geometry, surface, ball),
-              `${tick} ${id} ${surface}`,
-            ).toBeGreaterThanOrEqual(-TEMPORAL_STRIKE.distanceTolerance);
-          }
-          const boot = body.geometry[side].foot;
-          const bootGap =
-            Math.hypot(ball.x - boot.x, ball.y - boot.y, ball.z - boot.z) -
-            BALL_RADIUS -
-            TEMPORAL_STRIKE.footRadius;
-          expect(bootGap, `${tick} ${id} ${side}_boot`).toBeGreaterThanOrEqual(
-            -TEMPORAL_STRIKE.distanceTolerance,
-          );
-        }
-      }
+      expectLegClearance(state, ['footballer_pro_9_7', 'footballer_pro_1_19']);
     }
     expect(state.time).toBeCloseTo(archive.before.time + 0.65, 9);
     expect(state.ball.ownerId ?? null).toBeNull();
+  });
+
+  it('resolves the displaced boot swing before the archived paired halt at 17:01.875', () => {
+    const input = tacticalMatchStateSchema.parse(
+      JSON.parse(
+        gunzipSync(
+          readFileSync('docs/performance/pr228/h-paired-17-01-850-input.json.gz'),
+        ).toString(),
+      ),
+    ) as unknown as TacticalMatchState;
+    const first = captureReceptionStep(() => stepTacticalMatch(input, 0.025), {
+      mechanics: true,
+      contactWork: true,
+    });
+    expect(first.events.filter(({ source }) => source.endsWith('unpreparedSwingContact'))).toEqual([
+      expect.objectContaining({
+        actorId: 'footballer_pro_1_21',
+        detail: expect.objectContaining({
+          foot: 'left',
+          account: expect.objectContaining({ residual: expect.closeTo(0, 10) }),
+        }),
+      }),
+    ]);
+    expect(
+      first.events.filter(
+        ({ source, detail }) =>
+          source.endsWith('intervalRace') && 'event' in detail && detail.event,
+      ).length,
+    ).toBeLessThanOrEqual(MULTI_BODY.events);
+    expect(stepTacticalMatch(input, 0.025)).toEqual(first.state);
+
+    let state = first.state;
+    const actors = [
+      'footballer_pro_1_12',
+      'footballer_pro_1_21',
+      'footballer_pro_9_12',
+      'footballer_pro_9_17',
+    ];
+    for (let tick = 1; tick <= 26; tick++) {
+      expect(state.safetyHalt, `tick ${tick}`).toBeUndefined();
+      expectLegClearance(state, actors);
+      if (tick < 26) state = stepTacticalMatch(state, 0.025);
+    }
+    expect(state.time).toBeCloseTo(input.time + 0.65, 9);
   });
 });

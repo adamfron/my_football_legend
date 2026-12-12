@@ -66,7 +66,7 @@ import {
   type playerBodyContactSchema,
 } from './playerBodyContact';
 import { resolveDefensiveChallenge, type ChallengeDiagnostic } from './defensiveChallenges';
-import { executeFootContact } from './footContact';
+import { activeStrikeCapability, executeFootContact } from './footContact';
 import {
   ballBodyClearance,
   ballLinearImpulse,
@@ -427,22 +427,31 @@ export const advancePendingStrikeInterval = (
     actor: MatchPlayerState,
     key: string,
     hit: NonNullable<ReturnType<typeof findStrikeIntervalContact>>,
+    impulseResponse?: ReturnType<typeof resolveComposedLimbImpact>,
   ) => {
     const foot: 'left' | 'right' = key.endsWith(':left') ? 'left' : 'right';
     const ball = physicalStrikeBall(state);
-    const rebound = resolveBallRebound(
-      'defender',
-      ball.velocity,
-      { team: state.possessionTeam, endsSwitched: state.endsSwitched },
-      ball.spin,
-      { surfaceNormal: hit.normal!, point: ball.position, surfaceVelocity: hit.foot!.velocity },
-    );
+    const rebound =
+      impulseResponse ??
+      resolveBallRebound(
+        'defender',
+        ball.velocity,
+        { team: state.possessionTeam, endsSwitched: state.endsSwitched },
+        ball.spin,
+        { surfaceNormal: hit.normal!, point: ball.position, surfaceVelocity: hit.foot!.velocity },
+      );
     state = {
       ...state,
       ball: {
         ...state.ball,
         velocity: rebound.velocity,
         ...(rebound.spin ? { spin: rebound.spin } : {}),
+        ...(impulseResponse
+          ? {
+              airborne: ball.position.z > BALL_RADIUS || rebound.velocity.z > 0,
+              looseSince: state.time,
+            }
+          : {}),
         lastTouchPlayerId: actor.id,
       },
       continuousFootContacts: [
@@ -454,7 +463,14 @@ export const advancePendingStrikeInterval = (
       state = { ...state, ball: { ...state.ball, looseSince: state.time } };
       delete state.ball.ownerId;
     }
-    state = recordExecution(state, 'ball-body-contact', 'pendingStrikeInterval.passiveFoot', 1);
+    state = recordExecution(
+      state,
+      'ball-body-contact',
+      impulseResponse
+        ? 'pendingStrikeInterval.unpreparedSwingContact'
+        : 'pendingStrikeInterval.passiveFoot',
+      1,
+    );
   };
   if (multi && !handlers.bodyOnly) releaseSeparatedControl();
   type SwingYield = ReturnType<typeof shinSwingRecoil>;
@@ -580,6 +596,84 @@ export const advancePendingStrikeInterval = (
         });
       return next;
     });
+  };
+  const resolveUnpreparedSwingContact = (
+    actor: MatchPlayerState,
+    key: string,
+    hit: ReturnType<typeof findStrikeIntervalContact>,
+  ) => {
+    const stance = actor.articulatedStance;
+    const foot = key.endsWith(':left') ? 'left' : 'right';
+    const surface = hit.foot;
+    const normal = hit.normal;
+    if (
+      !persistentContacts ||
+      state.ball.ownerId ||
+      stance?.dynamicBalance?.phase !== 'lost' ||
+      !stance.support ||
+      stance.support === foot ||
+      actor.verticalJump?.height ||
+      !surface ||
+      !normal ||
+      activeArticulatedFoot(state, actor.id) ||
+      state.recoveringFeet?.some(
+        (recovery) => recovery.actorId === actor.id && recovery.foot === foot,
+      )
+    )
+      return false;
+    const endpoint = finalPlayers.find((p) => p.id === actor.id);
+    const { velocity, position } = surface;
+    const swingSpeed =
+      (velocity.x - actor.velocity.x) * normal.x +
+      (velocity.y - actor.velocity.y) * normal.y +
+      velocity.z * normal.z;
+    if (
+      endpoint?.articulatedStance?.support !== stance.support ||
+      swingSpeed <= activeStrikeCapability(actor, foot, 1, 0).maximumFootSpeed ||
+      !state.playerBodyContacts?.some(
+        (contact) =>
+          contact.at >= start &&
+          contact.kind !== 'unresolved' &&
+          contact.normalImpulse > 0 &&
+          contact.participants.includes(actor.id),
+      )
+    )
+      return false;
+
+    // The displaced swing reaches the ball faster than an unprepared strike
+    // can command the boot. Respond at the swept surface and interrupt that swing.
+    const ball = physicalStrikeBall(state);
+    const mobility = dynamicContactMobility(state, actor);
+    const contact = { normal, velocity };
+    const response = resolveComposedLimbImpact(
+      ball,
+      contact,
+      mobility && ((impulse) => mobility(position, position, impulse)),
+    );
+    state = handlers.body(state, actor.id);
+    if (interruptedByLaw(state)) return true;
+    passiveFoot(actor, key, hit, response);
+    const loaded = loadDynamicBalance(
+      state,
+      actor,
+      position,
+      { x: -response.impulse.x, y: -response.impulse.y, z: -response.impulse.z },
+      'ball',
+    );
+    rebasePlayer(loaded, {
+      limbImpact: true,
+      swingYield: { foot, x: 0, y: 0, energy: 0 },
+      parkSwingBeforeRecoil: true,
+    });
+    if (traceWork)
+      traceReception('pendingStrikeInterval.unpreparedSwingContact', state.time, actor.id, {
+        foot,
+        swingSpeed,
+        account: measureBallContactWork(ball, response, [
+          { ...contact, impulse: response.impulse },
+        ]),
+      });
+    return true;
   };
   const loadOpponentContacts = (
     player: MatchPlayerState,
@@ -2522,6 +2616,10 @@ export const advancePendingStrikeInterval = (
         { evaluations, firstEvent: event.key },
       );
       if (event.kind === 'foot') {
+        if (resolveUnpreparedSwingContact(actor, event.key, event.hit!)) {
+          if (interruptedByLaw(state)) return restoreClock(state);
+          continue;
+        }
         if (multi && state.ball.ownerId === actor.id) {
           const carried = advanceControlledBall(
             state,

@@ -30,6 +30,41 @@ Baseline `1eac69eba467996a0996f2524d303203286a5817` points to tree
 archive's source hash. The existing G v1 replay checks remain useful for
 historical continuity. The G v2 controls explicitly select grounded recovery.
 
+## Paired follow-up at 17:01.875
+
+The [source state at 17:01.850](performance/pr228/h-paired-17-01-850-input.json.gz)
+reproduces the preceding 25 ms on `044a685`. In that step the boot of
+`footballer_pro_1_21` advances into the ball with 21.63 m/s of normal speed
+relative to the player's root. The ordinary reception outcome initially
+moves the ball at about 1.20 m/s. The remembered boot then projects the ball
+toward the two shins. After the first shin rebound, the second boot's support
+projection returns the ball into the first shin. The next tick stops with
+55.255 mm and 18.335 mm of unsupported left-shin overlap.
+
+The follow-up uses the swept boot and the existing coupled impact response
+when a body impulse in the same tick has displaced an unprepared swing from
+a lost stance. The boot's measured normal advance must exceed the player's
+unprepared strike capability, with the opposite foot remaining the support.
+The response applies the opposite impulse to the player and interrupts the
+remaining swing at the measured ankle. The ordinary contact owner keeps the
+boot patch and its next clearance check. The solver still allows 16 events per
+tick and 192 geometry samples per search.
+
+The 26-tick native replay reaches 1022.500 s. The first step uses 13 events
+and peaks at 119 samples per composed-leg search. The smallest measured gap
+at the former halt is 2.567 mm across the four involved players. A separate
+audit sampled 65 instants in each of 20 chronological segments and found no
+negative gaps on their boots, shins or thighs. The boot response's ball-work
+residual was below 3 × 10⁻¹⁴ J. The replay retained legal boundary handling.
+
+The traced H run from kickoff reproduces the 180 s and 600 s milestone hashes
+and clears 17:01.875. It stops at 1313.275 s (21:53.275) when the chronological
+event budget runs out. The match is still 0–0 in the first half. All six
+archived checkpoint hashes match the preceding candidate in G v2,
+contact-only and H, and all five restart controls pass in G v2 and H.
+The [follow-up receipt](performance/pr228/continuation-1701.json) records the
+checkpoint, work account and exact [next halt input](performance/pr228/h-paired-after-17-01-halt-input.json.gz).
+
 ## Follow-up at 71:58.875
 
 The first measured shin overlap in the previous H sequence is about 0.315 mm
