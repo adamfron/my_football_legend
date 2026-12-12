@@ -2356,6 +2356,47 @@ export const advancePendingStrikeInterval = (
           simultaneous && jointPrimary ? jointPrimary.leg.point : leg.point,
           simultaneous?.impulses[0] ?? impulse!.impulse,
         );
+        if (
+          persistentContacts &&
+          impulse &&
+          leg.region === 'shin' &&
+          event.legHit.normal.z < 0 &&
+          incoming.position.z <= pitchPressureCeiling &&
+          response.velocity.z < 0 &&
+          !hasSupport &&
+          state.ballEnvironment?.groundContact === 'event-v1' &&
+          stance?.support === null &&
+          !actor.verticalJump?.height &&
+          activeArticulatedFoot(state, actor.id) !== leg.foot &&
+          !stoppedSwings.has(actor.id) &&
+          !state.recoveringFeet?.some(
+            (recovery) => recovery.actorId === actor.id && recovery.foot === leg.foot,
+          )
+        ) {
+          const acceleration =
+            dragAcceleration(response.velocity).z +
+            magnusAcceleration(response.velocity, response.spin).z -
+            BALL_PHYSICS.gravity;
+          if (
+            firstGroundImpactTime(incoming.position.z, response.velocity.z, acceleration) <
+            dt - elapsed
+          ) {
+            // End the unloaded swing at the measured ankle. Later body
+            // impulses can change root motion without restarting this swing.
+            stoppedSwings.set(actor.id, leg.foot);
+            if (traceWork)
+              traceReception(
+                'pendingStrikeInterval.interruptShinSwingAtPitch',
+                state.time,
+                actor.id,
+                {
+                  foot: leg.foot,
+                  ballHeight: incoming.position.z,
+                  outgoingVerticalSpeed: response.velocity.z,
+                },
+              );
+          }
+        }
         const pairCompression = loadedPair ? (simultaneous?.dissipated ?? 0) : 0;
         // The loaded swing can spend part of the work lost by this normal
         // compression. The planted ankle has no impulse-driven DOF here.

@@ -30,6 +30,42 @@ Baseline `1eac69eba467996a0996f2524d303203286a5817` points to tree
 archive's source hash. The existing G v1 replay checks remain useful for
 historical continuity. The G v2 controls explicitly select grounded recovery.
 
+## Paired follow-up at 21:53.275
+
+The [source state at 21:53.250](performance/pr228/h-paired-after-17-01-halt-input.json.gz)
+reproduces the halt on `3fa8007`. The first right-shin impulse occurs at
+1313.252650 s. The ball hits the pitch 14.17 µs later and the continuing
+right-shin path produces 26.935 mm of sampled overlap. Later in the same
+step, an opposing-shin solve leaves two nearly tangent patches. Each of the
+next searches uses all 192 geometry samples for about 29 ns of progress.
+The step reaches the 16-event limit. Rechecking the first shin with its
+original swing keeps the sampled gaps clear and exhausts the event budget
+at an earlier search frontier in the same tick.
+
+The contact owner now interrupts an unplanted shin's remaining swing at the
+measured ankle when the coupled impulse sends the ball into an imminent
+pitch impact. The gate uses the existing near-pitch height band and the
+shared flight law's exact first ground-impact time. The same ankle remains
+parked through later body rebases for the rest of the tick. The other
+foot's active recovery and the actual ball and body impulses continue.
+
+From the frozen input, H and contact-only advance 26 ticks to 1313.900 s.
+The G v2 control reproduces the original halt. H uses four events in the
+critical step and peaks at 165 of the existing 192 geometry samples. At
+the former halt the minimum clearance across the four observed players is
+36.316 mm. A separate audit sampled 65 instants in each of 58 chronological
+segments and observed no negative reference gaps on their boots, shins or
+thighs.
+
+The traced paired H run from kickoff reproduces the 180 s and 600 s
+milestone hashes. It reaches halftime at 2820.000 s (47:00) at 0–0 and
+continues into the second half. The next event-budget halt occurs at
+3069.975 s (51:09.975). The [follow-up receipt](performance/pr228/continuation-2153.json)
+contains the replay checks and the [new halt input](performance/pr228/h-paired-after-21-53-halt-input.json.gz).
+All six archived checkpoint windows reproduce their prior hashes in G v2,
+contact-only and H. The 17:01.875 regression and five archived restart
+controls also pass. H remains experimental.
+
 ## Paired follow-up at 17:01.875
 
 The [source state at 17:01.850](performance/pr228/h-paired-17-01-850-input.json.gz)

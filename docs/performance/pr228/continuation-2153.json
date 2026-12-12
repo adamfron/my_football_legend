@@ -1,0 +1,187 @@
+{
+  "comparisonCommit": "3fa80071e5aef739ae7a4ca5a0262094dccc84e9",
+  "contactOwnerSha256": "370f7d1b3bf89fdaffa97ee711279fe2ebb76807f05b44135002e029cbbf5f85",
+  "checkpoint": {
+    "source": {
+      "path": "docs/performance/pr228/h-paired-after-17-01-halt-input.json.gz",
+      "sha256": "fb15efee30ad11549a53dafb7e0c27ff935c07307edc1c7dcfb2633330bd9407"
+    },
+    "startAt": 1313.2500000003947,
+    "previousHaltAt": 1313.2750000003948,
+    "before": {
+      "smallestObservedGapM": -0.026934822607823525,
+      "nearTangentFrontiersSeconds": [
+        2.8983760937328287e-8, 2.8983614094052897e-8, 2.8983467251511537e-8, 2.8983320409717445e-8,
+        2.8983173568659395e-8, 2.8983026728341043e-8, 2.898287988878387e-8, 2.8982733049953278e-8,
+        2.898258621187939e-8
+      ]
+    },
+    "editions": {
+      "G": {
+        "ticks": 1,
+        "finalAt": 1313.2500000003947,
+        "terminalSha256": "9d5bf6a7b22b62e1dfa84dad85e3bc46fd43fc52b75e43fc927201d7313b22cd",
+        "halt": {
+          "kind": "physical_contact",
+          "reason": "pendingStrikeInterval.event_budget",
+          "at": 1313.2750000003948,
+          "intervalStartedAt": 1313.2500000003947,
+          "actorIds": [],
+          "ball": {
+            "x": 42.46135790239771,
+            "y": 31.580582970163942,
+            "z": 0.17023201459662038
+          },
+          "velocity": {
+            "x": 3.805357406563063,
+            "y": 6.531300520636774,
+            "z": -5.650724260675746
+          },
+          "spin": {
+            "x": 15.111958977388051,
+            "y": 71.01832678351781,
+            "z": -8.665710318321432
+          }
+        }
+      },
+      "contact": {
+        "ticks": 26,
+        "finalAt": 1313.900000000397,
+        "terminalSha256": "9ab183fad1cd9df3bee82ba25c72e7de1a81ad1266d2ad0811f38c65ec5ba621",
+        "halt": null
+      },
+      "H": {
+        "ticks": 26,
+        "finalAt": 1313.900000000397,
+        "terminalSha256": "30fac8b3b782a6a75dfda75d06e6f80d43d656b64d08d9b37d1eb59b91d6e528",
+        "halt": null
+      }
+    },
+    "eventLimit": 16,
+    "criticalTickSelectedEvents": 4,
+    "sampleLimit": 192,
+    "highestSearchSampleCount": 165,
+    "smallestGapAtFormerHaltM": 0.036316217472533927,
+    "smallestGapAtAllTickBoundariesM": 0.017387047408287018,
+    "sampling": {
+      "segments": 58,
+      "samplesPerSegment": 65,
+      "smallestObservedGapM": 6.067181340663197e-10,
+      "nearestSurface": "footballer_pro_1_14/left_shin",
+      "at": 1313.2857091353828
+    },
+    "firstShinImpulse": {
+      "at": 1313.2526501124048,
+      "actorId": "footballer_pro_9_14",
+      "foot": "right",
+      "contactHeightM": 0.11013203564214644,
+      "outgoingVerticalSpeedMS": -9.318694232052417,
+      "rebaseTimes": [1313.2526501124048, 1313.2600372051677]
+    }
+  },
+  "pairedH": {
+    "archive": {
+      "path": "docs/performance/pr224-full-match-paired.json",
+      "sha256": "30fc75746a37d9dcf87e13b0e425f74a3faef094d89d7a9917e9f8adee1f3737",
+      "kickoffHash": "ea893255dab1a3c3996c497a5aaadf3a7e7611359b948d67eef0ddd73d50ef2f"
+    },
+    "outcome": {
+      "at": 3069.9500000009093,
+      "status": "second_half",
+      "ticks": 122798,
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "periods": [
+        {
+          "status": "half_time",
+          "at": 2820,
+          "score": {
+            "home": 0,
+            "away": 0
+          }
+        }
+      ],
+      "milestones": [
+        {
+          "at": 180.0000000000238,
+          "status": "first_half",
+          "ticks": 7200,
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "nativeHash": "fbb46a7f8afffd0a0874673c2f50f1c9cd8180f8b30411f25354bbd8a828cdf4"
+        },
+        {
+          "at": 599.9999999997282,
+          "status": "first_half",
+          "ticks": 24000,
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "nativeHash": "5de55d47d86404504546f5826c5dc69edc61bf996bd880216c72b6afc920fbe8"
+        },
+        {
+          "at": 2820,
+          "status": "half_time",
+          "ticks": 112800,
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "nativeHash": "eb232b2cbf888f55293d274bef2a49e938e05536f9a4bc6e0659c090ab42109e"
+        }
+      ],
+      "goals": [],
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "pendingStrikeInterval.event_budget",
+        "at": 3069.9750000009094,
+        "intervalStartedAt": 3069.9500000009093,
+        "actorIds": [],
+        "ball": {
+          "x": 85.53555143677315,
+          "y": 46.11698154444117,
+          "z": 0.11042051057838441
+        },
+        "velocity": {
+          "x": -5.624110192364592,
+          "y": -0.7144902170783025,
+          "z": 2.787115608851478
+        },
+        "spin": {
+          "x": 15.1145725515275,
+          "y": -71.09643146050776,
+          "z": 89.31740418351613
+        }
+      }
+    },
+    "terminal": {
+      "nativeHash": "ae977cd8f5094ff631dda79a2c7a62d60e191ff7289c0de1cc44cd232e782237",
+      "historicalHash": "ffc2f67e973c90cc6d592dd8a48d5c8533f9853c7386c0849e7823c02c446fcb",
+      "matchesHistorical": null
+    },
+    "haltInput": {
+      "path": "docs/performance/pr228/h-paired-after-21-53-halt-input.json.gz",
+      "sha256": "7967805f6fc938fb489e016c948a804b4dc155faea9c9b05490f64d7c484fe04",
+      "inputSha256": "fbbd5b0b6cc4286e7c8cb5f9b5967b6d651d81288f82a2ee0d24b33ebd2ae20c"
+    },
+    "milestoneParity": [
+      {
+        "at": 180.0000000000238,
+        "matchesPrevious": true
+      },
+      {
+        "at": 599.9999999997282,
+        "matchesPrevious": true
+      },
+      {
+        "at": 2820,
+        "matchesPrevious": null
+      }
+    ]
+  }
+}

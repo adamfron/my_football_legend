@@ -187,4 +187,55 @@ describe('persistent composed ball contact', () => {
     }
     expect(state.time).toBeCloseTo(input.time + 0.65, 9);
   });
+
+  it('keeps the struck shin parked through a body rebase at the paired halt at 21:53.275', () => {
+    const input = tacticalMatchStateSchema.parse(
+      JSON.parse(
+        gunzipSync(
+          readFileSync('docs/performance/pr228/h-paired-after-17-01-halt-input.json.gz'),
+        ).toString(),
+      ),
+    ) as unknown as TacticalMatchState;
+    const first = captureReceptionStep(() => stepTacticalMatch(input, 0.025), {
+      mechanics: true,
+      contactWork: true,
+    });
+    const actorId = 'footballer_pro_9_14';
+    const interrupts = first.events.filter(({ source }) =>
+      source.endsWith('interruptShinSwingAtPitch'),
+    );
+    expect(interrupts).toEqual([
+      expect.objectContaining({ actorId, detail: expect.objectContaining({ foot: 'right' }) }),
+    ]);
+    const rebases = first.events.filter(
+      (event) => event.actorId === actorId && event.source.endsWith('rebasePlayer'),
+    );
+    expect(rebases).toHaveLength(2);
+    type Player = TacticalMatchState['players'][number];
+    for (const { detail } of rebases) {
+      const { before, after, end } = detail as { before: Player; after: Player; end: Player };
+      expect(end.articulatedStance?.right).toEqual(before.articulatedStance?.right);
+      expect(after.velocity).not.toEqual(before.velocity);
+    }
+    expect(
+      first.events.filter(
+        ({ source, detail }) =>
+          source.endsWith('intervalRace') && 'event' in detail && detail.event,
+      ),
+    ).toHaveLength(4);
+    expect(stepTacticalMatch(input, 0.025)).toEqual(first.state);
+
+    let state = first.state;
+    for (let tick = 1; tick <= 26; tick++) {
+      expect(state.safetyHalt, `tick ${tick}`).toBeUndefined();
+      expectLegClearance(state, [
+        'footballer_pro_1_12',
+        'footballer_pro_1_14',
+        'footballer_pro_9_14',
+        'footballer_pro_9_22',
+      ]);
+      if (tick < 26) state = stepTacticalMatch(state, 0.025);
+    }
+    expect(state.time).toBeCloseTo(input.time + 0.65, 9);
+  });
 });
