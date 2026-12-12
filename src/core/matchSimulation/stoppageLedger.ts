@@ -71,6 +71,10 @@ export const beginStoppage = (
   eventAt = state.time,
   awardId?: string,
 ): TacticalMatchState => {
+  if (state.persistentBallContact) {
+    state = { ...state };
+    delete state.persistentBallContact;
+  }
   const ledger = state.stoppageLedger ?? { intervals: [], completedSeconds: 0, completedCount: 0 };
   const active = ledger.active;
   if (active)

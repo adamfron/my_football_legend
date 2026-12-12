@@ -1,5 +1,16 @@
 # Mechanism dependencies
 
+## PR228 persistent ball contact and motor references
+
+The shared contact chronology owns H's composed limb impulses. The
+experimental encounter state depends on canonical swept legs, signed reference
+gaps and finite body reactions; it does not drive the ball independently.
+Compliant loading needs a certified interval, surface work and a unilateral
+unloading rule. The H motor repertoire supplies reference parameters to
+canonical gait, pending low passes and corrective support. Measured physical
+constraints and bounded observation remain upstream of execution.
+[PR228 report](../PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 ## PR227 balance, support and free-flight certificate
 
 G derives segment mass geometry from the PR225 skeleton. The shared contact

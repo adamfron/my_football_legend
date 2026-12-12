@@ -3,6 +3,7 @@ import { composeArticulatedLegs, effectiveArticulatedFoot } from './articulatedB
 import { hasIndividualLowerBody, individualHipOffset } from './bodyMorphology';
 import {
   composedContactSurface,
+  composedLegGap,
   firstComposedLegContact,
   observeOpposingShinPressure,
   shinSwingRecoil,
@@ -18,6 +19,12 @@ import {
   swingShankAndFootMass,
 } from './dynamicBalance';
 import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import { motorPrimitivesFor } from './motorPrimitives';
+import {
+  recordPersistentBallContact,
+  retainPersistentBallContact,
+  sameContactPatch,
+} from './persistentBallContact';
 import {
   advanceArticulatedStance,
   continueParkedArticulatedStance,
@@ -59,8 +66,9 @@ import {
   type playerBodyContactSchema,
 } from './playerBodyContact';
 import { resolveDefensiveChallenge, type ChallengeDiagnostic } from './defensiveChallenges';
-import { executeFootContact } from './footContact';
+import { activeStrikeCapability, executeFootContact } from './footContact';
 import {
+  ballBodyClearance,
   ballLinearImpulse,
   COMPOSED_LIMB_IMPACT,
   measureBallContactWork,
@@ -78,6 +86,7 @@ import {
 import { findFirstBallContact, resolveBallRebound, type ContactCandidate } from './ballFlight';
 import {
   BALL_PHYSICS,
+  type GroundImpactEvent,
   ZERO_BALL_SPIN,
   dragAcceleration,
   firstGroundImpactTime,
@@ -100,6 +109,7 @@ import {
   physicalStrikeBall,
   withPhysicalStrikeBall,
 } from './pendingStrike';
+import { TEMPORAL_STRIKE } from './temporalFootTrajectory';
 
 type EventLegHit = Extract<
   NonNullable<ReturnType<typeof firstComposedLegContact>>,
@@ -228,6 +238,21 @@ export const advancePendingStrikeInterval = (
   const composedLegs = Boolean(moved.experimentalComposedLegContact && !handlers.bodyOnly);
   const coupledLimbImpulse = moved.experimentalComposedLegContact === 'composed-leg-impulse-dev-v2';
   const dynamicBalance = Boolean(moved.experimentalDynamicBalance);
+  const persistentContacts = Boolean(moved.experimentalPersistentContact && composedLegs);
+  // Use one tick of gravitational fall as the height band for pitch pressure.
+  const pitchPressureCeiling = BALL_RADIUS + (BALL_PHYSICS.gravity * dt ** 2) / 2;
+  const recentPitchShins = persistentContacts
+    ? input.lastLimbContacts?.filter(
+        (contact) =>
+          contact.at >= start - dt &&
+          contact.leg?.region === 'shin' &&
+          contact.point.z <= pitchPressureCeiling,
+      )
+    : undefined;
+  const firstPitchActor = recentPitchShins?.[0]?.playerId;
+  let pitchPressureActive = Boolean(
+    recentPitchShins?.some((contact) => contact.playerId !== firstPitchActor),
+  );
   const traceWork = contactWorkTraceEnabled();
   const clusterIds = multiBodyParticipants(input, dt);
   // Direct interval callers supply the same authoritative pre/moved snapshots.
@@ -283,6 +308,14 @@ export const advancePendingStrikeInterval = (
           !(input.restart?.phase === 'release' && s.scenario === 'open_play' && !s.restart)),
     );
   const restoreClock = (s: TacticalMatchState) => {
+    if (
+      persistentContacts &&
+      s.persistentBallContact &&
+      (interruptedByLaw(s) || s.ball.heldByKeeperId || isRestartSetup(s) || s.postGoal)
+    ) {
+      s = { ...s };
+      delete s.persistentBallContact;
+    }
     if (multi && interruptedByLaw(s)) {
       // A lawful interruption precedes every later physical opportunity. Never
       // restore a future drift endpoint through an edge or a third body.
@@ -394,22 +427,31 @@ export const advancePendingStrikeInterval = (
     actor: MatchPlayerState,
     key: string,
     hit: NonNullable<ReturnType<typeof findStrikeIntervalContact>>,
+    impulseResponse?: ReturnType<typeof resolveComposedLimbImpact>,
   ) => {
     const foot: 'left' | 'right' = key.endsWith(':left') ? 'left' : 'right';
     const ball = physicalStrikeBall(state);
-    const rebound = resolveBallRebound(
-      'defender',
-      ball.velocity,
-      { team: state.possessionTeam, endsSwitched: state.endsSwitched },
-      ball.spin,
-      { surfaceNormal: hit.normal!, point: ball.position, surfaceVelocity: hit.foot!.velocity },
-    );
+    const rebound =
+      impulseResponse ??
+      resolveBallRebound(
+        'defender',
+        ball.velocity,
+        { team: state.possessionTeam, endsSwitched: state.endsSwitched },
+        ball.spin,
+        { surfaceNormal: hit.normal!, point: ball.position, surfaceVelocity: hit.foot!.velocity },
+      );
     state = {
       ...state,
       ball: {
         ...state.ball,
         velocity: rebound.velocity,
         ...(rebound.spin ? { spin: rebound.spin } : {}),
+        ...(impulseResponse
+          ? {
+              airborne: ball.position.z > BALL_RADIUS || rebound.velocity.z > 0,
+              looseSince: state.time,
+            }
+          : {}),
         lastTouchPlayerId: actor.id,
       },
       continuousFootContacts: [
@@ -421,7 +463,14 @@ export const advancePendingStrikeInterval = (
       state = { ...state, ball: { ...state.ball, looseSince: state.time } };
       delete state.ball.ownerId;
     }
-    state = recordExecution(state, 'ball-body-contact', 'pendingStrikeInterval.passiveFoot', 1);
+    state = recordExecution(
+      state,
+      'ball-body-contact',
+      impulseResponse
+        ? 'pendingStrikeInterval.unpreparedSwingContact'
+        : 'pendingStrikeInterval.passiveFoot',
+      1,
+    );
   };
   if (multi && !handlers.bodyOnly) releaseSeparatedControl();
   type SwingYield = ReturnType<typeof shinSwingRecoil>;
@@ -432,11 +481,13 @@ export const advancePendingStrikeInterval = (
       stopSwing,
       limbImpact,
       swingYield,
+      parkSwingBeforeRecoil,
     }: {
       torsoImpact?: boolean;
       stopSwing?: 'left' | 'right';
       limbImpact?: boolean;
       swingYield?: SwingYield;
+      parkSwingBeforeRecoil?: boolean;
     } = {},
   ) => {
     const old = finalPlayers.find((q) => q.id === p.id)!;
@@ -485,15 +536,19 @@ export const advancePendingStrikeInterval = (
               dt - elapsed,
               activeFoot,
               q.articulatedStance?.angularVelocity,
+              motorPrimitivesFor(state)?.locomotion,
             ))
           : undefined;
       if (stance && swingYield) {
         const { foot, x, y } = swingYield;
+        const from = p.articulatedStance![foot];
         const shifted = {
           ...stance,
-          [foot]: { ...stance[foot], x: stance[foot].x + x, y: stance[foot].y + y },
+          [foot]:
+            parkSwingBeforeRecoil && p.articulatedStance!.support === stance.support
+              ? { ...from, x: from.x + x, y: from.y + y }
+              : { ...stance[foot], x: stance[foot].x + x, y: stance[foot].y + y },
         };
-        const from = p.articulatedStance![foot];
         const to = shifted[foot];
         if (
           Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) <=
@@ -541,6 +596,84 @@ export const advancePendingStrikeInterval = (
         });
       return next;
     });
+  };
+  const resolveUnpreparedSwingContact = (
+    actor: MatchPlayerState,
+    key: string,
+    hit: ReturnType<typeof findStrikeIntervalContact>,
+  ) => {
+    const stance = actor.articulatedStance;
+    const foot = key.endsWith(':left') ? 'left' : 'right';
+    const surface = hit.foot;
+    const normal = hit.normal;
+    if (
+      !persistentContacts ||
+      state.ball.ownerId ||
+      stance?.dynamicBalance?.phase !== 'lost' ||
+      !stance.support ||
+      stance.support === foot ||
+      actor.verticalJump?.height ||
+      !surface ||
+      !normal ||
+      activeArticulatedFoot(state, actor.id) ||
+      state.recoveringFeet?.some(
+        (recovery) => recovery.actorId === actor.id && recovery.foot === foot,
+      )
+    )
+      return false;
+    const endpoint = finalPlayers.find((p) => p.id === actor.id);
+    const { velocity, position } = surface;
+    const swingSpeed =
+      (velocity.x - actor.velocity.x) * normal.x +
+      (velocity.y - actor.velocity.y) * normal.y +
+      velocity.z * normal.z;
+    if (
+      endpoint?.articulatedStance?.support !== stance.support ||
+      swingSpeed <= activeStrikeCapability(actor, foot, 1, 0).maximumFootSpeed ||
+      !state.playerBodyContacts?.some(
+        (contact) =>
+          contact.at >= start &&
+          contact.kind !== 'unresolved' &&
+          contact.normalImpulse > 0 &&
+          contact.participants.includes(actor.id),
+      )
+    )
+      return false;
+
+    // The displaced swing reaches the ball faster than an unprepared strike
+    // can command the boot. Respond at the swept surface and interrupt that swing.
+    const ball = physicalStrikeBall(state);
+    const mobility = dynamicContactMobility(state, actor);
+    const contact = { normal, velocity };
+    const response = resolveComposedLimbImpact(
+      ball,
+      contact,
+      mobility && ((impulse) => mobility(position, position, impulse)),
+    );
+    state = handlers.body(state, actor.id);
+    if (interruptedByLaw(state)) return true;
+    passiveFoot(actor, key, hit, response);
+    const loaded = loadDynamicBalance(
+      state,
+      actor,
+      position,
+      { x: -response.impulse.x, y: -response.impulse.y, z: -response.impulse.z },
+      'ball',
+    );
+    rebasePlayer(loaded, {
+      limbImpact: true,
+      swingYield: { foot, x: 0, y: 0, energy: 0 },
+      parkSwingBeforeRecoil: true,
+    });
+    if (traceWork)
+      traceReception('pendingStrikeInterval.unpreparedSwingContact', state.time, actor.id, {
+        foot,
+        swingSpeed,
+        account: measureBallContactWork(ball, response, [
+          { ...contact, impulse: response.impulse },
+        ]),
+      });
+    return true;
   };
   const loadOpponentContacts = (
     player: MatchPlayerState,
@@ -653,6 +786,37 @@ export const advancePendingStrikeInterval = (
       elapsed + t - began,
     );
   };
+  const intervalLegGeometry = (p: MatchPlayerState, t: number) =>
+    composeArticulatedLegs(
+      playerAt(p, elapsed + t),
+      intervalFoot(p, 'left', t),
+      intervalFoot(p, 'right', t),
+    );
+  const refreshEncounter = (position: BodyPoint, t: number) => {
+    if (!persistentContacts || !state.persistentBallContact) return;
+    const encounter = state.persistentBallContact;
+    const geometry = new Map<string, ReturnType<typeof intervalLegGeometry>>();
+    const retained = retainPersistentBallContact(encounter, (patch) => {
+      const p = finalPlayers.find((player) => player.id === patch.actorId);
+      if (!p || !canParticipatePhysically(p) || state.discipline?.[p.id]?.sentOff) return;
+      if (!geometry.has(p.id)) geometry.set(p.id, intervalLegGeometry(p, t));
+      const body = geometry.get(p.id);
+      const gap = body && composedLegGap(body, patch.surface, position);
+      if (traceWork)
+        traceReception('pendingStrikeInterval.persistentLegGap', start + elapsed + t, p.id, {
+          encounterId: encounter.encounterId,
+          surface: patch.surface,
+          referenceGapMetres: gap,
+          modeledCompressionMetres: 0,
+        });
+      return gap;
+    });
+    if (retained !== encounter) {
+      state = { ...state };
+      if (retained) state.persistentBallContact = retained;
+      else delete state.persistentBallContact;
+    }
+  };
   const eventLimit = multi ? MULTI_BODY.events : 4;
   for (
     let eventCount = 0;
@@ -671,6 +835,7 @@ export const advancePendingStrikeInterval = (
         }),
       };
     const ball = physicalStrikeBall(state);
+    refreshEncounter(ball.position, 0);
     if (multi)
       state = {
         ...state,
@@ -688,7 +853,14 @@ export const advancePendingStrikeInterval = (
         }),
       };
     state = recordExecution(state, 'ground-contact', 'pendingStrikeInterval.integrateBallFlight');
-    const freeFlight = integrateBallFlight(ball, seconds, state.ballEnvironment);
+    const pitchImpacts: GroundImpactEvent[] | undefined =
+      pitchPressureActive && recheckLegs?.size && seconds <= 0.025 ? [] : undefined;
+    const freeFlight = integrateBallFlight(
+      ball,
+      seconds,
+      state.ballEnvironment,
+      pitchImpacts ? (event) => pitchImpacts.push(event) : undefined,
+    );
     let integrated = freeFlight;
     const candidates: ContactCandidate[] = finalPlayers
       .filter(
@@ -775,13 +947,16 @@ export const advancePendingStrikeInterval = (
         previousCentre: intervalFoot(c.player, c.contact.foot, 0).position,
       })),
     ];
-    const advanceBall = (t: number) => {
-      const flight = integrateBallFlight(ball, t, state.ballEnvironment);
+    const advanceBall = (
+      t: number,
+      flight = integrateBallFlight(ball, t, state.ballEnvironment),
+      surfaces?: ContactCandidate[],
+    ) => {
       if (!hasSupport || t === 0) return flight;
       const supported = supportContinuousBodyContacts(
         flight.position,
         flight.velocity,
-        supportSurfacesAt(t),
+        surfaces ?? supportSurfacesAt(t),
         t,
       );
       return { ...flight, ...supported };
@@ -1091,7 +1266,38 @@ export const advancePendingStrikeInterval = (
     if (composedLegs) {
       let freeBallAcceleration: number | undefined;
       let freeBallPrefix: { until: number; acceleration: number } | undefined;
+      let freeBallSections: { end: number; acceleration: number }[] | undefined;
       let deadline = Math.min(seconds, ...events.map((e) => e.at));
+      if (
+        !hasSupport &&
+        pitchImpacts?.length &&
+        state.ballEnvironment?.groundContact === 'event-v1'
+      ) {
+        // The ball position is continuous through a pitch impact, while its
+        // velocity is not. Keep the CCD bounds on each smooth segment and use
+        // the same search cache and event budget across the boundaries.
+        freeBallSections = [];
+        let { velocity, spin } = ball;
+        const acceleration = (rolling: boolean) => {
+          if (rolling)
+            return (
+              BALL_PHYSICS.rollingDeceleration * state.ballEnvironment!.rollingResistanceMultiplier
+            );
+          const drag = dragAcceleration(velocity);
+          const lift = magnusAcceleration(velocity, spin);
+          return Math.hypot(
+            drag.x + lift.x,
+            drag.y + lift.y,
+            drag.z + lift.z - BALL_PHYSICS.gravity,
+          );
+        };
+        for (const impact of pitchImpacts) {
+          freeBallSections.push({ end: impact.at, acceleration: acceleration(false) });
+          velocity = impact.outgoingVelocity;
+          spin = impact.outgoingSpin;
+        }
+        freeBallSections.push({ end: seconds, acceleration: acceleration(!freeFlight.airborne) });
+      }
       if (
         !supports.length &&
         seconds <= 0.025 &&
@@ -1127,21 +1333,20 @@ export const advancePendingStrikeInterval = (
             y: drag.y + lift.y,
             z: -BALL_PHYSICS.gravity + drag.z + lift.z,
           };
+          const groundAt = firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z);
           const lowest = hasSupport
             ? minimumQuadratic(ball.position.z, ball.velocity.z, acceleration.z / 2, seconds)
             : ball.position.z +
               Math.min(0, ball.velocity.z) * seconds +
               0.5 * Math.min(0, acceleration.z) * seconds ** 2;
-          const noGroundImpact = dynamicBalance
-            ? firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z) > horizon
-            : lowest > BALL_RADIUS;
+          const noGroundImpact = dynamicBalance ? groundAt > horizon : lowest > BALL_RADIUS;
           if (noGroundImpact && bootsClear(acceleration))
             freeBallAcceleration = Math.hypot(acceleration.x, acceleration.y, acceleration.z);
           else if (dynamicBalance && !supports.length) {
             // A contact or ground crossing farther down the interval does not
             // invalidate a shorter, provably unprojected flight prefix. This
             // bound prunes search branches only. It creates no event or impulse.
-            const impact = firstGroundImpactTime(ball.position.z, ball.velocity.z, acceleration.z);
+            const impact = groundAt;
             let high = Math.min(horizon, impact);
             let low = 0;
             for (let i = 0; i < 12; i++) {
@@ -1192,7 +1397,15 @@ export const advancePendingStrikeInterval = (
             t === 0 ? left : intervalFoot(p, 'left', t),
             t === 0 ? right : intervalFoot(p, 'right', t),
           );
-        const recheckSurfaces = recheckLegs?.get(p.id);
+        const encounter = persistentContacts ? state.persistentBallContact : undefined;
+        const sustained =
+          encounter && encounter.surfaces.length > 1 && encounter.startedAt < start - 1e-9
+            ? encounter.surfaces.filter((patch) => patch.actorId === p.id)
+            : undefined;
+        const priorSurfaces = recheckLegs?.get(p.id);
+        const recheckSurfaces = sustained?.length
+          ? new Set([...(priorSurfaces ?? []), ...sustained.map((patch) => patch.surface)])
+          : priorSurfaces;
         let geometrySamples = 0;
         const searchBegan = traceWork ? performance.now() : 0;
         const hit = firstComposedLegContact(
@@ -1226,6 +1439,7 @@ export const advancePendingStrikeInterval = (
             ballSpeed,
             tightenIndividualKneeBound: coupledLimbImpulse,
             ...(recheckSurfaces ? { recheckSurfaces } : {}),
+            ...(pitchPressureActive && recheckSurfaces ? { certifySeparation: true } : {}),
             ...(freeBallAcceleration !== undefined &&
             left.accelerationBound === 0 &&
             right.accelerationBound === 0
@@ -1233,6 +1447,12 @@ export const advancePendingStrikeInterval = (
               : {}),
             ...(freeBallPrefix && left.accelerationBound === 0 && right.accelerationBound === 0
               ? { freeBallPrefix }
+              : {}),
+            ...(freeBallSections &&
+            !hasIndividualLowerBody(p.bodyMorphology) &&
+            left.accelerationBound === 0 &&
+            right.accelerationBound === 0
+              ? { freeBallSections }
               : {}),
           },
           footSupports.filter((c) => c.player.id === p.id).map((c) => c.contact.foot),
@@ -1317,6 +1537,7 @@ export const advancePendingStrikeInterval = (
           },
         );
       if (!handlers.bodyOnly) state = advanceBallState(state, integrated, seconds);
+      refreshEncounter(integrated.position, seconds);
       elapsed = dt;
       break;
     }
@@ -1326,7 +1547,27 @@ export const advancePendingStrikeInterval = (
       state = beforeSearch;
       break;
     }
-    const incoming = event.at > 0 ? advanceBall(event.at) : ball;
+    // A remembered boot or torso can be clear while the two shins are loaded.
+    // Sample both paths before advancing the cursor, on the same support
+    // trajectories used by the race. A projection cannot certify its own clearance.
+    const supportsAtImpact =
+      persistentContacts && hasSupport && event.legHit ? supportSurfacesAt(event.at) : undefined;
+    const freeAtImpact = supportsAtImpact
+      ? event.at > 0
+        ? integrateBallFlight(ball, event.at, state.ballEnvironment)
+        : ball
+      : undefined;
+    const incoming = event.at > 0 ? advanceBall(event.at, freeAtImpact, supportsAtImpact) : ball;
+    const limbPairUnobstructed =
+      !hasSupport ||
+      Boolean(
+        freeAtImpact &&
+          supportsAtImpact?.every(
+            (patch) =>
+              ballBodyClearance(freeAtImpact.position, patch) > TEMPORAL_STRIKE.distanceTolerance &&
+              ballBodyClearance(incoming.position, patch) > TEMPORAL_STRIKE.distanceTolerance,
+          ),
+      );
     elapsed += event.at;
     const unchangedBall = state.ball;
     state = advanceBallState(
@@ -1339,6 +1580,7 @@ export const advancePendingStrikeInterval = (
       event.at,
     );
     if (handlers.bodyOnly) state = { ...state, ball: unchangedBall };
+    refreshEncounter(incoming.position, 0);
     // Conservative advancement has certified this entire prefix as clear.
     // Consume only that prefix, then search the remainder in the same timeline.
     // This is neither an impulse nor a miss. The existing 16-event frame bound
@@ -1744,24 +1986,28 @@ export const advancePendingStrikeInterval = (
       const earlierLeg = state.lastLimbContacts?.at(-2);
       const surface = (value: typeof leg) =>
         coupledLimbImpulse ? composedContactSurface(value) : `${value.foot}_${value.region}`;
-      const other =
-        !hasSupport &&
+      const recentGroundedOpponentShin =
+        persistentContacts &&
+        priorLeg?.playerId !== actor.id &&
+        priorLeg?.leg?.region === 'shin' &&
+        leg.region === 'shin' &&
+        priorLeg.point.z <= BALL_RADIUS + TEMPORAL_STRIKE.distanceTolerance;
+      const returnsToSurface =
+        earlierLeg?.playerId === actor.id &&
+        earlierLeg.leg &&
+        surface(earlierLeg.leg) === surface(leg);
+      const legacyOther =
+        limbPairUnobstructed &&
         (coupledLimbImpulse || leg.region === 'shin') &&
         priorLeg === state.lastBallContact &&
         priorLeg?.leg &&
         (coupledLimbImpulse || priorLeg.leg.region === 'shin') &&
         (priorLeg.playerId !== actor.id || surface(priorLeg.leg) !== surface(leg)) &&
-        earlierLeg?.playerId === actor.id &&
-        earlierLeg.leg &&
-        surface(earlierLeg.leg) === surface(leg)
+        (returnsToSurface || recentGroundedOpponentShin)
           ? finalPlayers.find((p) => p.id === priorLeg.playerId)
           : undefined;
       const legGeometryAt = (player: MatchPlayerState) => (t: number) =>
-        composeArticulatedLegs(
-          playerAt(player, elapsed + t),
-          intervalFoot(player, 'left', t),
-          intervalFoot(player, 'right', t),
-        );
+        intervalLegGeometry(player, t);
       const touchingLegOf = (player: MatchPlayerState, value: typeof leg) =>
         touchingComposedLeg(
           composedContactSurface(value),
@@ -1770,21 +2016,69 @@ export const advancePendingStrikeInterval = (
           dt - elapsed,
           coupledLimbImpulse,
         );
-      const touching = other && priorLeg?.leg && touchingLegOf(other, priorLeg.leg);
+      const primaryPatch = { actorId: actor.id, surface: composedContactSurface(leg) };
+      const encounter = persistentContacts ? state.persistentBallContact : undefined;
+      const activePatches =
+        encounter && encounter.startedAt < start - 1e-9 ? encounter.surfaces : undefined;
+      // One observed patch is a seed for detecting a pair. A tangent single
+      // patch still belongs to the isolated impact search, which can certify a
+      // fresh entry. It cannot certify sustained normal support on its own.
+      const continuing =
+        activePatches &&
+        activePatches.length > 1 &&
+        activePatches.some((patch) => sameContactPatch(patch, primaryPatch));
+      const sustainedPrimary =
+        limbPairUnobstructed && activePatches
+          ? touchingLegOf(finalPlayers.find((p) => p.id === actor.id)!, leg)
+          : undefined;
+      const findSustainedPair = (primary: NonNullable<typeof sustainedPrimary>) => {
+        for (const patch of activePatches ?? []) {
+          if (sameContactPatch(patch, primaryPatch)) continue;
+          const player = finalPlayers.find((p) => p.id === patch.actorId);
+          if (!player) continue;
+          const contact = touchingComposedLeg(
+            patch.surface,
+            incoming.position,
+            legGeometryAt(player),
+            dt - elapsed,
+            true,
+          );
+          if (!contact) continue;
+          const response = resolveOpposingBallContactImpulse(incoming.velocity, primary, contact);
+          if (response) return { player, contact, primary, response };
+        }
+      };
+      const sustainedPair = sustainedPrimary ? findSustainedPair(sustainedPrimary) : undefined;
+      const other = sustainedPair ? sustainedPair.player : legacyOther;
+      const pitchPressure =
+        persistentContacts &&
+        leg.region === 'shin' &&
+        legacyOther &&
+        legacyOther.id !== actor.id &&
+        priorLeg &&
+        Math.max(priorLeg.point.z, incoming.position.z) <= pitchPressureCeiling;
+      const touching = sustainedPair
+        ? sustainedPair.contact
+        : legacyOther && priorLeg?.leg && touchingLegOf(legacyOther, priorLeg.leg);
       // A joint response constrains the remainder. Both surface velocities must use
       // the same forward sample as the next search at this event boundary.
-      const jointPrimary =
-        touching && coupledLimbImpulse
+      const jointPrimary = sustainedPair
+        ? sustainedPair.primary
+        : touching && coupledLimbImpulse
           ? touchingLegOf(finalPlayers.find((player) => player.id === actor.id)!, leg)
           : event.legHit;
       const primaryResponse = dynamicBalance ? dynamicContactMobility(state, actor) : undefined;
       const pressingPair =
-        dynamicBalance && other && leg.region === 'shin' && priorLeg?.leg?.region === 'shin'
+        dynamicBalance &&
+        !sustainedPair &&
+        legacyOther &&
+        leg.region === 'shin' &&
+        priorLeg?.leg?.region === 'shin'
           ? observeOpposingShinPressure(
               event.legHit,
               composedContactSurface(priorLeg.leg),
               incoming.position,
-              legGeometryAt(other),
+              legGeometryAt(legacyOther),
               dt - elapsed,
               state.time - priorLeg.at,
             )
@@ -1815,24 +2109,31 @@ export const advancePendingStrikeInterval = (
         endpoint[support].z <= MAX_GROUNDED_SUPPORT_HEIGHT &&
         !actor.verticalJump?.height &&
         !activeArticulatedFoot(state, actor.id);
-      const loadedPair = pressingPair && (other?.id !== actor.id || supportTransfer);
-      const pairRestitution = supportTransfer ? COMPOSED_LIMB_IMPACT.restitution : 0;
+      const loadedPair =
+        sustainedPair || (pressingPair && (other?.id !== actor.id || supportTransfer));
+      const pairRestitution =
+        supportTransfer && !continuing && !sustainedPair ? COMPOSED_LIMB_IMPACT.restitution : 0;
       // Pitch/roll rotates the trunk, while knee and shin paths are supplied by
       // anchored-leg IK. Joint constraints use the measured forward velocities.
-      const simultaneous =
-        touching &&
-        jointPrimary &&
-        resolveOpposingBallContactImpulse(
-          incoming.velocity,
-          jointPrimary,
-          touching,
-          pairRestitution,
-        );
+      const simultaneous = sustainedPair
+        ? sustainedPair.response
+        : touching &&
+          jointPrimary &&
+          resolveOpposingBallContactImpulse(
+            incoming.velocity,
+            jointPrimary,
+            touching,
+            pairRestitution,
+          );
       // When the swing closes toward the other shin on a stable plant, an
       // isolated rebound feeds the squeeze. Use the measured compression law.
       const pressure =
         !simultaneous && (other?.id !== actor.id || plantedShinPressure) ? pressingPair : undefined;
-      const impactLaw = pressure ? { restitution: 0, friction: 0 } : COMPOSED_LIMB_IMPACT;
+      const impactLaw = pressure
+        ? { restitution: 0, friction: 0 }
+        : continuing
+          ? { ...COMPOSED_LIMB_IMPACT, restitution: 0 }
+          : COMPOSED_LIMB_IMPACT;
       const { normal, velocity: surfaceVelocity } =
         simultaneous && jointPrimary ? jointPrimary : event.legHit;
       const entry = traceWork
@@ -1968,6 +2269,38 @@ export const advancePendingStrikeInterval = (
       delete state.controlledBallContact;
       delete state.ballAcquisition;
       state.lastLimbContacts = [...(state.lastLimbContacts ?? []), state.lastBallContact!];
+      let persistentSurfaceOverflow = false;
+      if (persistentContacts) {
+        const normalLoad = (applied: BodyPoint, n: BodyPoint) =>
+          Math.max(0, applied.x * n.x + applied.y * n.y + applied.z * n.z);
+        const loads = [
+          {
+            ...primaryPatch,
+            normalImpulse: normalLoad(simultaneous?.impulses[0] ?? impulse!.impulse, normal),
+          },
+        ];
+        if (simultaneous && touching && other)
+          loads.push({
+            actorId: other.id,
+            surface: composedContactSurface(touching.leg),
+            normalImpulse: normalLoad(simultaneous.impulses[1], touching.normal),
+          });
+        const { encounter, overflow } = recordPersistentBallContact(
+          state.persistentBallContact,
+          state.time,
+          loads,
+        );
+        if (encounter) state = { ...state, persistentBallContact: encounter };
+        if (traceWork)
+          traceReception('pendingStrikeInterval.persistentBallContact', state.time, actor.id, {
+            encounterId: encounter?.encounterId,
+            continuing: Boolean(continuing || sustainedPair),
+            restitution: simultaneous ? pairRestitution : impactLaw.restitution,
+            loads,
+            overflow,
+          });
+        persistentSurfaceOverflow = overflow;
+      }
       if (dynamicBalance) {
         const trackLeg = (id: string, contact: typeof leg) => {
           const surfaces =
@@ -2023,11 +2356,57 @@ export const advancePendingStrikeInterval = (
           simultaneous && jointPrimary ? jointPrimary.leg.point : leg.point,
           simultaneous?.impulses[0] ?? impulse!.impulse,
         );
+        if (
+          persistentContacts &&
+          impulse &&
+          leg.region === 'shin' &&
+          event.legHit.normal.z < 0 &&
+          incoming.position.z <= pitchPressureCeiling &&
+          response.velocity.z < 0 &&
+          !hasSupport &&
+          state.ballEnvironment?.groundContact === 'event-v1' &&
+          stance?.support === null &&
+          !actor.verticalJump?.height &&
+          activeArticulatedFoot(state, actor.id) !== leg.foot &&
+          !stoppedSwings.has(actor.id) &&
+          !state.recoveringFeet?.some(
+            (recovery) => recovery.actorId === actor.id && recovery.foot === leg.foot,
+          )
+        ) {
+          const acceleration =
+            dragAcceleration(response.velocity).z +
+            magnusAcceleration(response.velocity, response.spin).z -
+            BALL_PHYSICS.gravity;
+          if (
+            firstGroundImpactTime(incoming.position.z, response.velocity.z, acceleration) <
+            dt - elapsed
+          ) {
+            // End the unloaded swing at the measured ankle. Later body
+            // impulses can change root motion without restarting this swing.
+            stoppedSwings.set(actor.id, leg.foot);
+            if (traceWork)
+              traceReception(
+                'pendingStrikeInterval.interruptShinSwingAtPitch',
+                state.time,
+                actor.id,
+                {
+                  foot: leg.foot,
+                  ballHeight: incoming.position.z,
+                  outgoingVerticalSpeed: response.velocity.z,
+                },
+              );
+          }
+        }
         const pairCompression = loadedPair ? (simultaneous?.dissipated ?? 0) : 0;
         // The loaded swing can spend part of the work lost by this normal
         // compression. The planted ankle has no impulse-driven DOF here.
+        const groundedSwing =
+          persistentContacts &&
+          leg.region === 'shin' &&
+          incoming.position.z <= BALL_RADIUS + TEMPORAL_STRIKE.distanceTolerance &&
+          recentPitchShins?.some((contact) => contact.playerId !== actor.id);
         const pressingSwing =
-          plantedShinPressure && pressure && impulse
+          (groundedSwing || (pressure && (plantedShinPressure || pitchPressure))) && impulse
             ? swingReaction(
                 actor,
                 event.legHit,
@@ -2037,6 +2416,11 @@ export const advancePendingStrikeInterval = (
                 ]).contactFrameWork,
               )
             : undefined;
+        const yieldUnderPitchPressure = pressingSwing && (groundedSwing || pitchPressure);
+        if (yieldUnderPitchPressure) {
+          pitchPressureActive = true;
+          trackLeg(actor.id, leg);
+        }
         if (simultaneous && jointPrimary && touching && other?.id === actor.id) {
           rebasePlayer(reaction(loadedActor, touching.leg.point, simultaneous.impulses[1]), {
             limbImpact: true,
@@ -2047,6 +2431,7 @@ export const advancePendingStrikeInterval = (
         } else {
           rebasePlayer(loadedActor, {
             limbImpact: true,
+            parkSwingBeforeRecoil: Boolean(yieldUnderPitchPressure),
             swingYield:
               simultaneous && jointPrimary
                 ? swingReaction(actor, jointPrimary, simultaneous.impulses[0], pairCompression)
@@ -2066,6 +2451,19 @@ export const advancePendingStrikeInterval = (
           }
         }
       } else if (!simultaneous) yieldSwingBetweenShins(actor, event.legHit, priorLeg, earlierLeg);
+      if (persistentSurfaceOverflow) {
+        transportEnd = elapsed;
+        state = {
+          ...state,
+          safetyHalt: haltEvidence(
+            state,
+            'physical_contact',
+            'persistent_ball_contact_surface_capacity',
+            start,
+          ),
+        };
+        return restoreClock(state);
+      }
       continue;
     }
     if (event.kind === 'passive_foot') {
@@ -2259,6 +2657,10 @@ export const advancePendingStrikeInterval = (
         { evaluations, firstEvent: event.key },
       );
       if (event.kind === 'foot') {
+        if (resolveUnpreparedSwingContact(actor, event.key, event.hit!)) {
+          if (interruptedByLaw(state)) return restoreClock(state);
+          continue;
+        }
         if (multi && state.ball.ownerId === actor.id) {
           const carried = advanceControlledBall(
             state,

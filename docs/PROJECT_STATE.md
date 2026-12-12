@@ -1,5 +1,16 @@
 # My Football Legend — Current Project State
 
+PR228 udostępnia eksperymentalny wariant H w Single Match Lab. Baza pomiarów to
+G v2 z merge PR227. H sprawdza pamięć kontaktu między krokami oraz trzy
+wzorce motoryczne w istniejących kontrolerach. Profil utrzymywany to PR201/B.
+Po poprawce docisku przy murawie replay od 71:58.875 przechodzi 26 kroków
+bez zatrzymania i bez nakładania nóg na piłkę powyżej tolerancji w próbkach.
+W najnowszej próbie `paired` H doszedł do przerwy przy 47:00 i zatrzymał
+się w drugiej połowie przy 51:09.975, po poprawkach kontaktów z 17:01.875
+i 21:53.275.
+Decyzja dla H to **RETAIN_EXPERIMENTAL**.
+[Raport PR228](PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 PR227 dodaje wariant G w Single Match Lab. Zapisuje środek masy 3D, przechył,
 obciążenie stopy podporowej i reakcję na impuls. Przechodzi zapisane ticki
 kolano–udo o 52:57, kontakt przy murawie o 63:12.875, zmianę podparcia o 71:58.875

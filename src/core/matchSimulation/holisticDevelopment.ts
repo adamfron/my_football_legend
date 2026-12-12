@@ -15,6 +15,14 @@ import { receptionPreparationEditionSchema } from './receptionPreparationEdition
 import { fullBodySkeletonEditionSchema } from './bodyMorphology';
 import { withFullBodySkeleton } from './fullBodySkeleton';
 import { dynamicBalanceEditionSchema, GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import {
+  MOTOR_PRIMITIVES_EDITION,
+  MOTOR_PRIMITIVES_PRESET,
+  motorPrimitivesEditionSchema,
+  PERSISTENT_CONTACT_EDITION,
+  PERSISTENT_CONTACT_PRESET,
+  persistentContactEditionSchema,
+} from './physicalIntegrationEdition';
 
 export const holisticPhysicalPresetSchema = z.enum([
   'holistic-physical-dev-v1',
@@ -22,6 +30,8 @@ export const holisticPhysicalPresetSchema = z.enum([
   'holistic-full-body-dev-v1',
   'holistic-limb-impulse-dev-v1',
   'holistic-dynamic-balance-dev-v1',
+  PERSISTENT_CONTACT_PRESET,
+  MOTOR_PRIMITIVES_PRESET,
 ]);
 type HolisticPhysicalPreset = z.infer<typeof holisticPhysicalPresetSchema>;
 
@@ -59,10 +69,21 @@ const balanceHolisticRecipeSchema = limbImpulseHolisticRecipeSchema.extend({
   id: z.literal('holistic-dynamic-balance-dev-v1'),
   dynamicBalance: dynamicBalanceEditionSchema,
 });
+const persistentContactHolisticRecipeSchema = balanceHolisticRecipeSchema.extend({
+  id: z.literal(PERSISTENT_CONTACT_PRESET),
+  dynamicBalance: z.literal(GROUNDED_RECOVERY_BALANCE),
+  persistentContact: persistentContactEditionSchema,
+});
+const motorPrimitivesHolisticRecipeSchema = persistentContactHolisticRecipeSchema.extend({
+  id: z.literal(MOTOR_PRIMITIVES_PRESET),
+  motorPrimitives: motorPrimitivesEditionSchema,
+});
 const fullBodyHolisticRecipes = z.discriminatedUnion('id', [
   fullBodyHolisticRecipeSchema,
   limbImpulseHolisticRecipeSchema,
   balanceHolisticRecipeSchema,
+  persistentContactHolisticRecipeSchema,
+  motorPrimitivesHolisticRecipeSchema,
 ]);
 export const holisticRecipeSchema = z.discriminatedUnion('id', [
   originalHolisticRecipeSchema,
@@ -70,6 +91,8 @@ export const holisticRecipeSchema = z.discriminatedUnion('id', [
   fullBodyHolisticRecipeSchema,
   limbImpulseHolisticRecipeSchema,
   balanceHolisticRecipeSchema,
+  persistentContactHolisticRecipeSchema,
+  motorPrimitivesHolisticRecipeSchema,
 ]);
 export const holisticRecipe = (policy: DecisionPolicyId = 'state-value-v1') =>
   originalHolisticRecipeSchema.parse({
@@ -97,11 +120,14 @@ export const withHolisticDevelopment = (
   s.experimentalContactTimeline = r.timeline;
   s.experimentalPlayerBodyImpulse = r.playerBody;
   s.executionWitnesses = {};
+  const persistentContact =
+    preset === PERSISTENT_CONTACT_PRESET || preset === MOTOR_PRIMITIVES_PRESET;
+  const dynamicBalance = preset === 'holistic-dynamic-balance-dev-v1' || persistentContact;
   let selected = preset === 'holistic-physical-dev-v1' ? s : withArticulatedBody(s);
   if (
     preset === 'holistic-full-body-dev-v1' ||
     preset === 'holistic-limb-impulse-dev-v1' ||
-    preset === 'holistic-dynamic-balance-dev-v1'
+    dynamicBalance
   )
     selected = withFullBodySkeleton({
       ...selected,
@@ -111,8 +137,11 @@ export const withHolisticDevelopment = (
           ? 'composed-leg-contact-dev-v1'
           : 'composed-leg-impulse-dev-v2',
     });
-  if (preset === 'holistic-dynamic-balance-dev-v1')
+  if (dynamicBalance)
     selected = { ...selected, experimentalDynamicBalance: GROUNDED_RECOVERY_BALANCE };
+  if (persistentContact) selected.experimentalPersistentContact = PERSISTENT_CONTACT_EDITION;
+  if (preset === MOTOR_PRIMITIVES_PRESET)
+    selected.experimentalMotorPrimitives = MOTOR_PRIMITIVES_EDITION;
   return tacticalMatchStateSchema.parse(selected) as unknown as TacticalMatchState;
 };
 
@@ -127,6 +156,21 @@ export const FULL_BODY_HOLISTIC_LIMITATION =
 
 export const DYNAMIC_BALANCE_LIMITATION =
   'Edycja G uwzględnia reakcję ciała na impuls, skończony moment podparcia i krok odzyskujący równowagę. Utrata podparcia może przerwać sterowanie ruchem. Upadanie i wstawanie wymagają dalszego rozwoju.';
+
+export const PERSISTENT_CONTACT_LIMITATION =
+  'Wariant H do porównań z G. Utrzymywany kontakt piłki i nóg ma ograniczony zakres działania.';
+
+export const MOTOR_PRIMITIVES_LIMITATION =
+  'Edycja H łączy utrzymywany kontakt z adaptowanymi wzorcami ruchu. Fizyczny kontakt i dostępne podparcie wyznaczają wykonany ruch.';
+
+const effectiveFullBodyPreset = (state: TacticalMatchState): HolisticPhysicalPreset => {
+  if (state.experimentalMotorPrimitives) return MOTOR_PRIMITIVES_PRESET;
+  if (state.experimentalPersistentContact) return PERSISTENT_CONTACT_PRESET;
+  if (state.experimentalDynamicBalance) return 'holistic-dynamic-balance-dev-v1';
+  return state.experimentalComposedLegContact === 'composed-leg-impulse-dev-v2'
+    ? 'holistic-limb-impulse-dev-v1'
+    : 'holistic-full-body-dev-v1';
+};
 
 /** Derive the display/export identity from executing selectors, never the UI label. */
 export const effectiveHolisticRecipe = (s: TacticalMatchState) => {
@@ -165,17 +209,19 @@ export const effectiveHolisticRecipe = (s: TacticalMatchState) => {
           ).parse({
             ...r,
             id: s.experimentalFullBodySkeleton
-              ? s.experimentalDynamicBalance
-                ? 'holistic-dynamic-balance-dev-v1'
-                : s.experimentalComposedLegContact === 'composed-leg-impulse-dev-v2'
-                  ? 'holistic-limb-impulse-dev-v1'
-                  : 'holistic-full-body-dev-v1'
+              ? effectiveFullBodyPreset(s)
               : 'holistic-stance-foot-dev-v2',
             ...(s.experimentalFullBodySkeleton
               ? { fullBodySkeleton: s.experimentalFullBodySkeleton }
               : {}),
             ...(s.experimentalDynamicBalance
               ? { dynamicBalance: s.experimentalDynamicBalance }
+              : {}),
+            ...(s.experimentalPersistentContact
+              ? { persistentContact: s.experimentalPersistentContact }
+              : {}),
+            ...(s.experimentalMotorPrimitives
+              ? { motorPrimitives: s.experimentalMotorPrimitives }
               : {}),
             articulatedBody: s.experimentalArticulatedBody,
             ...(s.experimentalObservedStrikePreparation

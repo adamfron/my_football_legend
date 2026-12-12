@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { activeArticulatedFoot, bodyPointSchema } from './articulatedBodyState';
 import { lowerBodyGeometrySchema, deriveLowerBodyGeometry } from './lowerBodyGeometry';
 import { canonicalStrikeFoot } from './pendingStrike';
+import { MOTOR_PRIMITIVES_EDITION } from './physicalIntegrationEdition';
 import type { MatchPlayerState, TacticalMatchState } from './matchState';
 
 /** Derived observer contract. No repeated joint history is added to match saves. */
@@ -59,6 +60,9 @@ export const effectiveArticulatedFoot = (
     seconds,
     local,
     state.recoveringFeet?.find((f) => f.actorId === after.id && f.foot === foot),
+    pending?.actorId === after.id &&
+      pending.plan.foot === foot &&
+      state.experimentalMotorPrimitives === MOTOR_PRIMITIVES_EDITION,
   );
 };
 
