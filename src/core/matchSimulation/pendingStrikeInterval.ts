@@ -283,7 +283,14 @@ export const advancePendingStrikeInterval = (
   const interruptedKneeLandings = new Set<string>();
   if (persistentContacts) {
     for (const contact of input.lastLimbContacts ?? []) {
-      if (!contact.groundedSwingInterrupted || !contact.leg || !contact.playerId) continue;
+      if (
+        !contact.groundedSwingInterrupted ||
+        !contact.pitchNormalImpulse ||
+        contact.at < start - dt ||
+        !contact.leg ||
+        !contact.playerId
+      )
+        continue;
       const { foot } = contact.leg;
       const previous = before.get(contact.playerId);
       const stance = previous?.articulatedStance;
