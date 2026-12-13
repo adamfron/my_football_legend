@@ -50,9 +50,10 @@ export type JointMotion = {
   unconstrainedPelvisAt: (at: number) => number;
   unconstrainedPelvisSpeed: number;
   bootSpeed: Record<Foot, number>;
+  bootAcceleration?: Record<Foot, number>;
 };
 
-/** Bounds the exact joint curves when both boots move on affine segments.
+/** Bounds the exact joint curves from the boots' certified acceleration.
  * A possible pelvis-cap switch or knee singularity falls back to the
  * displacement enclosure. */
 export const composedJointAcceleration = (
@@ -81,6 +82,7 @@ export const composedJointAcceleration = (
   for (const side of FEET) {
     const { hip, ankle } = g[side];
     const radius = Math.hypot(hip.x - ankle.x, hip.y - ankle.y);
+    const ankleAcceleration = motion.bootAcceleration?.[side] ?? 0;
     const speed = motion.horizontalHipSpeed + motion.bootSpeed[side];
     const upperRadius = radius + speed * half;
     const rise = ceiling(upperRadius);
@@ -91,7 +93,8 @@ export const composedJointAcceleration = (
       speed: rise > 0 ? motion.bootSpeed[side] + (upperRadius * speed) / rise : Infinity,
       acceleration:
         rise > 0
-          ? (speed ** 2 + upperRadius * hipHorizontalAcceleration) / rise +
+          ? ankleAcceleration +
+            (speed ** 2 + upperRadius * (hipHorizontalAcceleration + ankleAcceleration)) / rise +
             (upperRadius * speed) ** 2 / rise ** 3
           : Infinity,
     });
@@ -106,6 +109,7 @@ export const composedJointAcceleration = (
     const z = ankle.z - hip.z;
     const length = Math.hypot(ankle.x - hip.x, ankle.y - hip.y, z);
     const axisSpeed = hipSpeed + motion.bootSpeed[side];
+    const axisAcceleration = hipAcceleration + (motion.bootAcceleration?.[side] ?? 0);
     const short = length - axisSpeed * half;
     const long = length + axisSpeed * half;
     const plane = (Math.abs(z) - axisSpeed * half) / long;
@@ -120,7 +124,7 @@ export const composedJointAcceleration = (
     const alongSlope = (1 + Math.abs(difference) / short ** 2) / 2;
     const alongSpeed = alongSlope * axisSpeed;
     const alongAcceleration =
-      alongSlope * (hipAcceleration + axisSpeed ** 2 / short) +
+      alongSlope * (axisAcceleration + axisSpeed ** 2 / short) +
       (Math.abs(difference) / short ** 3) * axisSpeed ** 2;
     const bendSpeed = (alongMax * alongSpeed) / bendMin;
     const bendAcceleration =
@@ -129,7 +133,7 @@ export const composedJointAcceleration = (
 
     // For u = x/|x|, |u''| <= |x''|/|x| + 3(|x'|/|x|)^2.
     const axisUnitSpeed = axisSpeed / short;
-    const axisUnitAcceleration = hipAcceleration / short + 3 * axisUnitSpeed ** 2;
+    const axisUnitAcceleration = axisAcceleration / short + 3 * axisUnitSpeed ** 2;
     const planeSpeed = 2 * axisUnitSpeed + motion.yawSpeed;
     const planeAcceleration =
       2 * axisUnitAcceleration +

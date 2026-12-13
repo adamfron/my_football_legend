@@ -54,6 +54,18 @@ same foot-contact height range used by the possession resolver.
 The [source state before 33:51.870](performance/pr228/h-paired-33-51-shin-input.json.gz)
 captures the separate case of a shin pressing a grounded ball beside its
 swing boot. The coupled impulse uses the shin and the pitch there.
+At [54:28.150](performance/pr228/h-paired-54-28-recovery-step-input.json.gz),
+a boot in a corrective step meets a ball owned by another player. The
+recovery step transfers its swept normal impulse and ends its forward
+ankle motion at the measured contact.
+
+A second run began at the archived kickoff and used four native replays
+to continue through later interruptions. It reached `full_time` at
+5933.433678 s (98:53.434) at 2–2. The grounded swing keeps the interrupted
+ankle through the next transport segment when the same foot still supports
+the player. Composed-leg CCD uses the certified acceleration of a curved
+boot stroke when free flight and both boot trajectories supply that bound.
+The last traced segment still observed 22.52 mm of unmodeled overlap.
 
 The integration decision remains **RETAIN_EXPERIMENTAL**. Compliant loading
 and keeper limb geometry beyond the current foot-contact range remain

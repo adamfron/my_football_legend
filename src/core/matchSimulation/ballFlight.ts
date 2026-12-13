@@ -57,6 +57,7 @@ export const ballContactSchema = z.object({
   preContactSpeed: z.number().nonnegative(),
   postContactSpeed: z.number().nonnegative(),
   pitchNormalImpulse: z.number().positive().optional(),
+  groundedSwingInterrupted: z.literal(true).optional(),
   surfaceVelocity: z
     .object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() })
     .optional(),

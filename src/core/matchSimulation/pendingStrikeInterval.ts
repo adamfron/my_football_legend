@@ -281,6 +281,36 @@ export const advancePendingStrikeInterval = (
   const origins = new Map<string, { player: MatchPlayerState; at: number; parked?: true }>();
   const stoppedSwings = new Map<string, 'left' | 'right'>();
   const interruptedKneeLandings = new Set<string>();
+  if (persistentContacts) {
+    for (const contact of input.lastLimbContacts ?? []) {
+      if (!contact.groundedSwingInterrupted || !contact.leg || !contact.playerId) continue;
+      const { foot } = contact.leg;
+      const previous = before.get(contact.playerId);
+      const stance = previous?.articulatedStance;
+      const endpoint = finalPlayers.find((p) => p.id === contact.playerId);
+      if (
+        !stance?.support ||
+        stance.support === foot ||
+        endpoint?.articulatedStance?.support !== stance.support ||
+        activeArticulatedFoot(moved, endpoint.id) ||
+        endpoint.verticalJump?.height
+      )
+        continue;
+      // The next transport segment starts from the interrupted ankle and
+      // keeps that anchor while the same supporting foot still bears weight.
+      const parked = {
+        ...endpoint,
+        articulatedStance: { ...endpoint.articulatedStance, [foot]: stance[foot] },
+      };
+      try {
+        deriveLowerBodyGeometry(parked);
+      } catch {
+        continue;
+      }
+      stoppedSwings.set(endpoint.id, foot);
+      finalPlayers = finalPlayers.map((p) => (p.id === endpoint.id ? parked : p));
+    }
+  }
   const recheckLegs = dynamicBalance
     ? new Map<string, Set<ReturnType<typeof composedContactSurface>>>()
     : undefined;
@@ -616,11 +646,17 @@ export const advancePendingStrikeInterval = (
     const foot = key.endsWith(':left') ? 'left' : 'right';
     const surface = hit.foot;
     const normal = hit.normal;
+    const balance = stance?.dynamicBalance;
+    const recoveryStep =
+      balance?.phase === 'stepping' &&
+      balance.recovery?.foot === foot &&
+      state.ball.ownerId &&
+      state.ball.ownerId !== actor.id &&
+      (state.ball.height ?? BALL_RADIUS) <= BALL_RADIUS;
     if (
       !persistentContacts ||
-      state.ball.ownerId ||
-      stance?.dynamicBalance?.phase !== 'lost' ||
-      !stance.support ||
+      (!recoveryStep && (state.ball.ownerId || balance?.phase !== 'lost')) ||
+      !stance?.support ||
       stance.support === foot ||
       actor.verticalJump?.height ||
       !surface ||
@@ -639,19 +675,21 @@ export const advancePendingStrikeInterval = (
       velocity.z * normal.z;
     if (
       endpoint?.articulatedStance?.support !== stance.support ||
-      swingSpeed <= activeStrikeCapability(actor, foot, 1, 0).maximumFootSpeed ||
-      !state.playerBodyContacts?.some(
-        (contact) =>
-          contact.at >= start &&
-          contact.kind !== 'unresolved' &&
-          contact.normalImpulse > 0 &&
-          contact.participants.includes(actor.id),
-      )
+      (recoveryStep
+        ? swingSpeed <= 0
+        : swingSpeed <= activeStrikeCapability(actor, foot, 1, 0).maximumFootSpeed ||
+          !state.playerBodyContacts?.some(
+            (contact) =>
+              contact.at >= start &&
+              contact.kind !== 'unresolved' &&
+              contact.normalImpulse > 0 &&
+              contact.participants.includes(actor.id),
+          ))
     )
       return false;
 
-    // The displaced swing reaches the ball faster than an unprepared strike
-    // can command the boot. Respond at the swept surface and interrupt that swing.
+    // Both cases have reached the ball through locomotion. A recovery step
+    // transmits the measured normal impulse and leaves tangential motion free.
     const ball = physicalStrikeBall(state);
     const mobility = dynamicContactMobility(state, actor);
     const contact = { normal, velocity };
@@ -659,6 +697,7 @@ export const advancePendingStrikeInterval = (
       ball,
       contact,
       mobility && ((impulse) => mobility(position, position, impulse)),
+      recoveryStep ? { ...COMPOSED_LIMB_IMPACT, friction: 0 } : COMPOSED_LIMB_IMPACT,
     );
     state = handlers.body(state, actor.id);
     if (interruptedByLaw(state)) return true;
@@ -1433,6 +1472,17 @@ export const advancePendingStrikeInterval = (
         const height = Math.max(1.4, Math.min(2.2, p.profile.heightCm / 100));
         const left = intervalFoot(p, 'left', 0),
           right = intervalFoot(p, 'right', 0);
+        const bootAcceleration =
+          persistentContacts &&
+          !hasSupport &&
+          freeBallAcceleration !== undefined &&
+          ball.position.z > pitchPressureCeiling &&
+          first.articulatedStance?.support === null &&
+          left.accelerationBound !== undefined &&
+          right.accelerationBound !== undefined &&
+          (left.accelerationBound > 0 || right.accelerationBound > 0)
+            ? { left: left.accelerationBound, right: right.accelerationBound }
+            : undefined;
         const geometryAt = (t: number) =>
           composeArticulatedLegs(
             playerAt(p, elapsed + t),
@@ -1478,15 +1528,16 @@ export const advancePendingStrikeInterval = (
                 Math.abs((p.lowerBodyPose?.crouch ?? 0) - (first.lowerBodyPose?.crouch ?? 0))) /
               seconds,
             bootSpeed: { left: left.speedBound, right: right.speedBound },
+            ...(bootAcceleration ? { bootAcceleration } : {}),
             ballSpeed,
             tightenIndividualKneeBound: coupledLimbImpulse,
             ...(recheckSurfaces ? { recheckSurfaces } : {}),
-            ...(pitchPressureActive && recheckSurfaces && !interruptedKneeLandings.has(p.id)
+            ...((bootAcceleration || (pitchPressureActive && recheckSurfaces)) &&
+            !interruptedKneeLandings.has(p.id)
               ? { certifySeparation: true }
               : {}),
             ...(freeBallAcceleration !== undefined &&
-            left.accelerationBound === 0 &&
-            right.accelerationBound === 0
+            (bootAcceleration || (left.accelerationBound === 0 && right.accelerationBound === 0))
               ? { ballAcceleration: freeBallAcceleration }
               : {}),
             ...(freeBallPrefix && left.accelerationBound === 0 && right.accelerationBound === 0
@@ -2255,11 +2306,19 @@ export const advancePendingStrikeInterval = (
         swingBootDistance !== undefined &&
         swingBootDistance >= BALL_RADIUS + TEMPORAL_STRIKE.footRadius &&
         swingBootDistance <= pitchPressureCeiling + TEMPORAL_STRIKE.footRadius;
+      const recoveringShin =
+        !pitchPressureActive &&
+        support &&
+        stance.dynamicBalance &&
+        stance.dynamicBalance.phase !== 'upright' &&
+        !activeArticulatedFoot(state, actor.id) &&
+        (leg.foot === support ? event.legHit.velocity.z < 0 : event.legHit.velocity.z > 0);
       const shinAgainstPitch =
         leg.region === 'shin' &&
         onPitch &&
         (fastShinSwing ||
           shinBesideBoot ||
+          recoveringShin ||
           pitchLoadedActors.has(actor.id) ||
           (state.playerBodyContacts?.filter(
             (contact) =>
@@ -2287,6 +2346,7 @@ export const advancePendingStrikeInterval = (
               impactLaw,
             )
           : undefined);
+      const interruptGroundedSwing = Boolean(groundedLimb && (shinBesideBoot || fastShinSwing));
       const response = simultaneous
         ? { velocity: simultaneous.velocity, spin: incoming.spin }
         : (impulse ??
@@ -2384,6 +2444,7 @@ export const advancePendingStrikeInterval = (
           at: state.time,
           point: incoming.position,
           ...(groundedLimb ? { pitchNormalImpulse: groundedLimb.pitchImpulse.z } : {}),
+          ...(interruptGroundedSwing ? { groundedSwingInterrupted: true } : {}),
           segmentFraction: event.at / seconds,
           surfaceNormal: normal,
           surfaceVelocity,
@@ -2495,6 +2556,7 @@ export const advancePendingStrikeInterval = (
           simultaneous && jointPrimary ? jointPrimary.leg.point : leg.point,
           simultaneous?.impulses[0] ?? impulse!.impulse,
         );
+        if (interruptGroundedSwing) stoppedSwings.set(actor.id, leg.foot);
         const kneeLanding =
           persistentContacts &&
           leg.region === 'knee' &&

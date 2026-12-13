@@ -458,7 +458,8 @@ export const firstComposedLegContact = (
           const fromAcceleration = thigh ? acceleration.hip : acceleration.knee[foot];
           const toAcceleration = thigh
             ? acceleration.knee[foot]
-            : distalFraction * acceleration.knee[foot];
+            : (1 - distalFraction) * (movement.bootAcceleration?.[foot] ?? 0) +
+              distalFraction * acceleration.knee[foot];
           const chordError = (bound: number) => ((bound + ballAcceleration) * half ** 2) / 2;
           const projected = (point: FlightPoint, endpoint: FlightPoint) =>
             dot(minus(point, endpoint), delta) / distance;
