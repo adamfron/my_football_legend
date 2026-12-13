@@ -1,5 +1,14 @@
 # Roadmap
 
+## PR228 — kontakt trwały i destylacja ruchu
+
+Po odtworzeniu G v2 porównujemy kontakt trwały osobno oraz z trzema wzorcami
+motorycznymi w H. Kolejne zależności to rozstrzygnięcie docisku 71:58,
+fizyczne odciążenie piłki i nogi oraz weryfikacja dalszej akcji po przyjęciu
+piłki. Pomiary 180 s, 600 s, połowy i pełnego meczu mają wspólne archiwalne
+starty. Zestaw niezależnego potwierdzenia pozostaje odłożony.
+[Raport PR228](PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 ## Po PR227 — równowaga i podparcie
 
 Wariant G wiąże impuls kontaktu z przechyłem i ruchem zawodnika. Krótszy

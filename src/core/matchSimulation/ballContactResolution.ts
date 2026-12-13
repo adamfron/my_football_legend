@@ -7,7 +7,7 @@ import { FOOT_CONTACT_PHYSICS } from './footContact';
 /** Contact is re-armed by geometric clearance, never by an elapsed-time lock. */
 export const continuousBodyContactsSchema = z.array(z.string()).max(22);
 const CLEARANCE = 0.01;
-const SKIN = 0.00001;
+export const BALL_CONTACT_SKIN = 0.00001;
 const dot = (a: FlightPoint, b: FlightPoint) => a.x * b.x + a.y * b.y + a.z * b.z;
 const cross = (a: FlightPoint, b: FlightPoint) => ({
   x: a.y * b.z - a.z * b.y,
@@ -85,6 +85,40 @@ export const resolveComposedLimbImpact = (
     spin[axis] = Math.max(-160, Math.min(160, spin[axis]));
   const impulse = add(scale(normal, normalImpulse), scale(tangentialImpulse, spinScale));
   return { velocity: add(ball.velocity, scale(impulse, 1 / mass)), spin, impulse };
+};
+
+/** A downward limb impulse on a ball already supported by the pitch. The
+ * ground supplies an upward normal impulse while the limb retains its normal
+ * restitution. The two active constraints leave tangential momentum free. */
+export const resolveGroundedLimbImpact = (
+  ball: BallMotion,
+  surface: MovingSurface,
+  bodyMobility?: InverseContactMass,
+) => {
+  const { normal } = surface;
+  if (normal.z >= 0) return;
+  const closingSpeed = -dot(patchMotion(ball, surface), normal);
+  if (closingSpeed <= 0) return;
+  const horizontalInverseMass = (normal.x ** 2 + normal.y ** 2) / mass;
+  const limbInverseMass = bodyMobility ? dot(normal, bodyMobility(normal)) : 0;
+  const inverseMass = horizontalInverseMass + limbInverseMass;
+  if (inverseMass <= 0) return;
+  const normalImpulse =
+    ((1 + COMPOSED_LIMB_IMPACT.restitution) * closingSpeed + normal.z * ball.velocity.z) /
+    inverseMass;
+  const pitchImpulse = { x: 0, y: 0, z: -normalImpulse * normal.z - mass * ball.velocity.z };
+  if (normalImpulse <= 0 || pitchImpulse.z <= 0) return;
+  const impulse = scale(normal, normalImpulse);
+  return {
+    velocity: {
+      x: ball.velocity.x + impulse.x / mass,
+      y: ball.velocity.y + impulse.y / mass,
+      z: 0,
+    },
+    spin: ball.spin,
+    impulse,
+    pitchImpulse,
+  };
 };
 
 /** An impulse account for a committed response only. The surface work is
@@ -181,7 +215,7 @@ export const separateBallFromBody = (
   relativeVelocity: BallVelocity3d,
 ): FlightPoint => {
   const axis = axisPoint(point, body),
-    radius = body.radius + BALL_RADIUS + SKIN;
+    radius = body.radius + BALL_RADIUS + BALL_CONTACT_SKIN;
   const delta = { x: point.x - axis.x, y: point.y - axis.y, z: point.z - axis.z };
   const length = Math.hypot(delta.x, delta.y, delta.z);
   if (length >= radius) return point;
@@ -301,7 +335,7 @@ export const supportContinuousBodyContacts = (
       }
       if (!corrected) break;
     }
-    if (position.z <= BALL_RADIUS + SKIN && outgoing.z < 0) outgoing.z = 0;
+    if (position.z <= BALL_RADIUS + BALL_CONTACT_SKIN && outgoing.z < 0) outgoing.z = 0;
     return { position, velocity: outgoing };
   } finally {
     endPerformanceSpan('ball_collision_resolution', span);

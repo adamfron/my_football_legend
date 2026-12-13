@@ -24,6 +24,11 @@ import { matchEventSchema, matchEventKindSchema } from './matchEventFeed';
 import { offsideSnapshotSchema } from './offside';
 import { articulatedBodySelectionSchema } from './articulatedBodyState';
 import { dynamicBalanceEditionSchema } from './dynamicBalanceState';
+import {
+  motorPrimitivesEditionSchema,
+  persistentContactEditionSchema,
+} from './physicalIntegrationEdition';
+import { persistentBallContactSchema } from './persistentBallContact';
 import { ballContactSchema } from './ballFlight';
 
 export const REPLAY_SAMPLE_SECONDS = 0.2;
@@ -39,6 +44,9 @@ export const replaySnapshotSchema = z.object({
   continuity: z.string(),
   articulatedBody: articulatedBodySelectionSchema.optional(),
   dynamicBalance: dynamicBalanceEditionSchema.optional(),
+  persistentContact: persistentContactEditionSchema.optional(),
+  motorPrimitives: motorPrimitivesEditionSchema.optional(),
+  persistentBallContact: persistentBallContactSchema.optional(),
   ballContinuity: z.string().optional(),
   limbContacts: z
     .array(ballContactSchema.required({ leg: true }))
@@ -152,6 +160,15 @@ export const captureReplaySnapshot = (
     ? { articulatedBody: state.experimentalArticulatedBody }
     : {}),
   ...(state.experimentalDynamicBalance ? { dynamicBalance: state.experimentalDynamicBalance } : {}),
+  ...(state.experimentalPersistentContact
+    ? { persistentContact: state.experimentalPersistentContact }
+    : {}),
+  ...(state.experimentalMotorPrimitives
+    ? { motorPrimitives: state.experimentalMotorPrimitives }
+    : {}),
+  ...(state.persistentBallContact
+    ? { persistentBallContact: structuredClone(state.persistentBallContact) }
+    : {}),
   ballContinuity: ballPresentationDiscontinuity(state),
   keyframe,
   players: projectPresentationPlayers(state).map((p) => {

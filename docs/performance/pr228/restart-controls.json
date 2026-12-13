@@ -1,0 +1,213 @@
+{
+  "oldEndlineRetargeting": {
+    "blockers": ["opponent_restriction"],
+    "positionsUnchanged": true
+  },
+  "report": [
+    {
+      "name": "paired-kickoff",
+      "source": {
+        "path": "docs/performance/pr227-followup-paired-halt.json.gz",
+        "sha256": "6b1f44d318d4e7598e3c295106c6f58ebdbed76cedf557b24dad4f18c2490100"
+      },
+      "awardId": "lab-mw3xhr6o:restart:65.04999999999767:home:kick_off",
+      "G": {
+        "start": 118.0000000000097,
+        "scenario": "kick_off",
+        "executedAt": 140.60000000001483,
+        "elapsed": 22.600000000005124,
+        "placedAt": 118.02500000000971,
+        "legalReady": true,
+        "taker": "footballer_pro_9_0",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.389607300266689,
+          "at": 140.70000000001485
+        },
+        "nearestOpponentMetres": 11.056078518693246,
+        "halt": null
+      },
+      "H": {
+        "start": 118.0000000000097,
+        "scenario": "kick_off",
+        "executedAt": 140.60000000001483,
+        "elapsed": 22.600000000005124,
+        "placedAt": 118.02500000000971,
+        "legalReady": true,
+        "taker": "footballer_pro_9_0",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.389607300266689,
+          "at": 140.70000000001485
+        },
+        "nearestOpponentMetres": 11.056078518693246,
+        "halt": null
+      },
+      "identicalRelease": true
+    },
+    {
+      "name": "native-a-throw-in",
+      "source": {
+        "path": "docs/performance/pr227-followup-native-a-halt.json.gz",
+        "sha256": "6125eeae177a61d89a4327318a1359d48783d49ede7a7de7da746253cd645ad6"
+      },
+      "awardId": "pr222-native-a:restart:82.03885078281317:away:throw_in",
+      "G": {
+        "start": 134.15000000001336,
+        "scenario": "throw_in",
+        "executedAt": 151.12500000001722,
+        "elapsed": 16.97500000000386,
+        "placedAt": 134.17500000001337,
+        "legalReady": true,
+        "taker": "footballer_pro_1_17",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.4284330853784426,
+          "at": 151.15000000001723
+        },
+        "nearestOpponentMetres": 5.198345177674217,
+        "halt": null
+      },
+      "H": {
+        "start": 134.15000000001336,
+        "scenario": "throw_in",
+        "executedAt": 151.12500000001722,
+        "elapsed": 16.97500000000386,
+        "placedAt": 134.17500000001337,
+        "legalReady": true,
+        "taker": "footballer_pro_1_17",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.4284330853784426,
+          "at": 151.15000000001723
+        },
+        "nearestOpponentMetres": 5.198345177674217,
+        "halt": null
+      },
+      "identicalRelease": true
+    },
+    {
+      "name": "independent-corner",
+      "source": {
+        "path": "docs/performance/pr227-followup-independent-halt.json.gz",
+        "sha256": "c55d2b81c5f38cd5a9cb76f094f04692005b24d22cb8bda1af070c65f18202eb"
+      },
+      "awardId": "pr215-holistic-sw-B-v1:restart:66.98584605912721:home:corner",
+      "G": {
+        "start": 118.02500000000971,
+        "scenario": "corner",
+        "executedAt": 155.4250000000182,
+        "elapsed": 37.40000000000849,
+        "placedAt": 153.2000000000177,
+        "legalReady": true,
+        "taker": "geometry:anchor:1",
+        "action": "cross",
+        "ballMovement": {
+          "metres": 0.6702677652442521,
+          "at": 155.4500000000182
+        },
+        "nearestOpponentMetres": 9.744240040456008,
+        "halt": null
+      },
+      "H": {
+        "start": 118.02500000000971,
+        "scenario": "corner",
+        "executedAt": 155.4250000000182,
+        "elapsed": 37.40000000000849,
+        "placedAt": 153.2000000000177,
+        "legalReady": true,
+        "taker": "geometry:anchor:1",
+        "action": "cross",
+        "ballMovement": {
+          "metres": 0.6702677652442521,
+          "at": 155.4500000000182
+        },
+        "nearestOpponentMetres": 9.744240040456008,
+        "halt": null
+      },
+      "identicalRelease": true
+    },
+    {
+      "name": "earlier-independent-corner",
+      "source": {
+        "path": "docs/performance/pr227-refined-independent-development-halt.json.gz",
+        "sha256": "789d3276730a3d2ffdcdb84bb998f45654b4a0446e9d405388d2b7857c2a1480"
+      },
+      "awardId": "pr215-holistic-sw-B-v1:restart:66.98584605912721:home:corner",
+      "G": {
+        "start": 97.00000000000493,
+        "scenario": "corner",
+        "executedAt": 124.27500000001113,
+        "elapsed": 27.2750000000062,
+        "placedAt": 123.75000000001101,
+        "legalReady": true,
+        "taker": "geometry:anchor:0",
+        "action": "cross",
+        "ballMovement": {
+          "metres": 0.5638135741884681,
+          "at": 124.30000000001114
+        },
+        "nearestOpponentMetres": 23.660654607290137,
+        "halt": null
+      },
+      "H": {
+        "start": 97.00000000000493,
+        "scenario": "corner",
+        "executedAt": 124.27500000001113,
+        "elapsed": 27.2750000000062,
+        "placedAt": 123.75000000001101,
+        "legalReady": true,
+        "taker": "geometry:anchor:0",
+        "action": "cross",
+        "ballMovement": {
+          "metres": 0.5638135741884681,
+          "at": 124.30000000001114
+        },
+        "nearestOpponentMetres": 23.660654607290137,
+        "halt": null
+      },
+      "identicalRelease": true
+    },
+    {
+      "name": "native-a-endline-throw",
+      "source": {
+        "path": "docs/performance/pr227-native-a-endline-throw-award.json.gz",
+        "sha256": "d838fbd3d3215fa2ab598a9dcc423940511d8bea1ca1e6e4351784fa68618a9c"
+      },
+      "awardId": "pr222-native-a:restart:297.10000000000366:home:throw_in",
+      "G": {
+        "start": 297.10000000000366,
+        "scenario": "throw_in",
+        "executedAt": 316.6249999999859,
+        "elapsed": 19.524999999982242,
+        "placedAt": 316.47499999998604,
+        "legalReady": true,
+        "taker": "footballer_pro_9_17",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.3373514295648926,
+          "at": 316.6499999999859
+        },
+        "nearestOpponentMetres": 4.244729048567307,
+        "halt": null
+      },
+      "H": {
+        "start": 297.10000000000366,
+        "scenario": "throw_in",
+        "executedAt": 316.6249999999859,
+        "elapsed": 19.524999999982242,
+        "placedAt": 316.47499999998604,
+        "legalReady": true,
+        "taker": "footballer_pro_9_17",
+        "action": "pass",
+        "ballMovement": {
+          "metres": 0.3373514295648926,
+          "at": 316.6499999999859
+        },
+        "nearestOpponentMetres": 4.244729048567307,
+        "halt": null
+      },
+      "identicalRelease": true
+    }
+  ]
+}

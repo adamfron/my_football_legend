@@ -5,7 +5,13 @@ import {
   DYNAMIC_BALANCE_LIMITATION,
   effectiveHolisticRecipe,
   HOLISTIC_LIMITATION,
+  MOTOR_PRIMITIVES_LIMITATION,
+  PERSISTENT_CONTACT_LIMITATION,
 } from '../../core/matchSimulation/holisticDevelopment';
+import {
+  MOTOR_PRIMITIVES_PRESET,
+  PERSISTENT_CONTACT_PRESET,
+} from '../../core/matchSimulation/physicalIntegrationEdition';
 import {
   requestHumanFreeKickPreparation,
   chooseCurrentFreeKickPositions,
@@ -195,6 +201,40 @@ import {
   runtimeErrorFromRejection,
   findNonFiniteDiagnosticValue,
 } from './matchLabDiagnostics';
+
+const PHYSICAL_PRESETS: Record<
+  NonNullable<SingleMatchSetup['physicalPreset']>,
+  { label: string; limitation: string }
+> = {
+  'holistic-physical-dev-v1': {
+    label: 'Holistyczna (eksperymentalna)',
+    limitation: HOLISTIC_LIMITATION,
+  },
+  'holistic-stance-foot-dev-v2': {
+    label: 'Holistyczna + szkielet v2 (eksperymentalna)',
+    limitation: ARTICULATED_HOLISTIC_LIMITATION,
+  },
+  'holistic-full-body-dev-v1': {
+    label: 'Pełne ciało (eksperymentalna)',
+    limitation: FULL_BODY_HOLISTIC_LIMITATION,
+  },
+  'holistic-limb-impulse-dev-v1': {
+    label: 'Pełne ciało i impuls nogi (eksperymentalna)',
+    limitation: FULL_BODY_HOLISTIC_LIMITATION,
+  },
+  'holistic-dynamic-balance-dev-v1': {
+    label: 'G · Dynamiczna równowaga (eksperymentalna)',
+    limitation: DYNAMIC_BALANCE_LIMITATION,
+  },
+  [PERSISTENT_CONTACT_PRESET]: {
+    label: 'H · Utrzymywany kontakt (wariant porównawczy)',
+    limitation: PERSISTENT_CONTACT_LIMITATION,
+  },
+  [MOTOR_PRIMITIVES_PRESET]: {
+    label: 'H · Utrzymywany kontakt i wzorce ruchu (eksperymentalna)',
+    limitation: MOTOR_PRIMITIVES_LIMITATION,
+  },
+};
 
 const freshSeed = () => `lab-${Date.now().toString(36)}`;
 const MATCH_LAB_CAMERA_KEY = 'mfl.matchLab.camera.v1';
@@ -394,17 +434,11 @@ export const TacticalMatchSandbox = () => {
               }
             >
               <option value="ordinary">Dotychczasowa</option>
-              <option value="holistic-physical-dev-v1">Holistyczna (eksperymentalna)</option>
-              <option value="holistic-stance-foot-dev-v2">
-                Holistyczna + szkielet v2 (eksperymentalna)
-              </option>
-              <option value="holistic-full-body-dev-v1">Pełne ciało (eksperymentalna)</option>
-              <option value="holistic-limb-impulse-dev-v1">
-                Pełne ciało i impuls nogi (eksperymentalna)
-              </option>
-              <option value="holistic-dynamic-balance-dev-v1">
-                G · Dynamiczna równowaga (eksperymentalna)
-              </option>
+              {Object.entries(PHYSICAL_PRESETS).map(([id, { label }]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
           {physicalPreset && (
@@ -413,16 +447,7 @@ export const TacticalMatchSandbox = () => {
                 Nowy model kontaktu stopy, piłki i zawodników. W trakcie integracji — możliwe błędy
                 fizyki i nieobsługiwane sytuacje.
               </p>
-              <p>
-                {physicalPreset === 'holistic-dynamic-balance-dev-v1'
-                  ? DYNAMIC_BALANCE_LIMITATION
-                  : physicalPreset === 'holistic-full-body-dev-v1' ||
-                      physicalPreset === 'holistic-limb-impulse-dev-v1'
-                    ? FULL_BODY_HOLISTIC_LIMITATION
-                    : physicalPreset === 'holistic-stance-foot-dev-v2'
-                      ? ARTICULATED_HOLISTIC_LIMITATION
-                      : HOLISTIC_LIMITATION}
-              </p>
+              <p>{PHYSICAL_PRESETS[physicalPreset].limitation}</p>
             </div>
           )}
           <button
@@ -1822,10 +1847,8 @@ export const RunningLab = ({
       : Math.max(0, debugRecorderRef.current.triggerTime + 10 - state.time);
   const physicalRecipe = !careerMode ? effectiveHolisticRecipe(state) : undefined;
   const recentArticulatedReplay =
-    (physicalRecipe?.id === 'holistic-stance-foot-dev-v2' ||
-      physicalRecipe?.id === 'holistic-full-body-dev-v1' ||
-      physicalRecipe?.id === 'holistic-limb-impulse-dev-v1' ||
-      physicalRecipe?.id === 'holistic-dynamic-balance-dev-v1') &&
+    physicalRecipe !== undefined &&
+    physicalRecipe.id !== 'holistic-physical-dev-v1' &&
     !playing &&
     state.time > 0;
   const physicalContactCount = (
@@ -1867,18 +1890,11 @@ export const RunningLab = ({
               Fizyka meczu:{' '}
               <strong>
                 {physicalRecipe
-                  ? physicalRecipe.id === 'holistic-dynamic-balance-dev-v1'
-                    ? 'G · Dynamiczna równowaga (eksperymentalna)'
-                    : physicalRecipe.id === 'holistic-limb-impulse-dev-v1'
-                      ? 'Pełne ciało i impuls nogi (eksperymentalna)'
-                      : physicalRecipe.id === 'holistic-full-body-dev-v1'
-                        ? 'Pełne ciało (eksperymentalna)'
-                        : physicalRecipe.id === 'holistic-stance-foot-dev-v2'
-                          ? 'Holistyczna + szkielet v2 (eksperymentalna)'
-                          : 'Holistyczna (eksperymentalna) · ograniczona'
+                  ? PHYSICAL_PRESETS[physicalRecipe.id].label
                   : session.setup.physicalPreset
                     ? 'Niezgodna konfiguracja — sprawdź diagnostykę'
                     : 'Dotychczasowa'}
+                {physicalRecipe?.id === 'holistic-physical-dev-v1' && ' · ograniczona'}
               </strong>
               {physicalRecipe && (
                 <>
@@ -1900,16 +1916,7 @@ export const RunningLab = ({
                 {state.executionWitnesses?.['cancelled-kick']?.executed ?? 0} · Nierozstrzygnięte:{' '}
                 {state.executionWitnesses?.unresolved?.invoked ?? 0}
               </summary>
-              <p>
-                {physicalRecipe.id === 'holistic-dynamic-balance-dev-v1'
-                  ? DYNAMIC_BALANCE_LIMITATION
-                  : physicalRecipe.id === 'holistic-full-body-dev-v1' ||
-                      physicalRecipe.id === 'holistic-limb-impulse-dev-v1'
-                    ? FULL_BODY_HOLISTIC_LIMITATION
-                    : physicalRecipe.id === 'holistic-stance-foot-dev-v2'
-                      ? ARTICULATED_HOLISTIC_LIMITATION
-                      : HOLISTIC_LIMITATION}
-              </p>
+              <p>{PHYSICAL_PRESETS[physicalRecipe.id].limitation}</p>
               <p>
                 Liczniki obejmują zmierzone zdarzenia. Dotychczasowe ścieżki i wywołania konsumentów
                 są rozpisane w eksporcie benchmarku sesji.

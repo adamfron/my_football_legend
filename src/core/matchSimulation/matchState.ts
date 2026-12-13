@@ -39,7 +39,12 @@ import {
 } from './integrationProfile';
 import { liveBallFlightRuntimeSchema, type LiveBallFlightRuntime } from './liveBallFlight';
 import { experimentalBodyContactsSchema } from './ballSurfaceContact';
-import { dynamicBalanceEditionSchema } from './dynamicBalanceState';
+import { dynamicBalanceEditionSchema, GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import {
+  motorPrimitivesEditionSchema,
+  persistentContactEditionSchema,
+} from './physicalIntegrationEdition';
+import { persistentBallContactSchema } from './persistentBallContact';
 import {
   activePerceptionRuntimeSchema,
   activePerceptionConfigSchema,
@@ -891,6 +896,9 @@ export interface TacticalMatchState {
   experimentalArticulatedBody?: z.infer<typeof articulatedBodySelectionSchema>;
   experimentalFullBodySkeleton?: z.infer<typeof fullBodySkeletonEditionSchema>;
   experimentalDynamicBalance?: z.infer<typeof dynamicBalanceEditionSchema>;
+  experimentalPersistentContact?: z.infer<typeof persistentContactEditionSchema>;
+  experimentalMotorPrimitives?: z.infer<typeof motorPrimitivesEditionSchema>;
+  persistentBallContact?: z.infer<typeof persistentBallContactSchema>;
   experimentalPostImpactStance?: z.infer<typeof postImpactStanceEditionSchema>;
   experimentalComposedLegContact?: z.infer<typeof composedLegContactEditionSchema>;
   pendingStrike?: PendingStrike;
@@ -1153,6 +1161,9 @@ export const tacticalMatchStateSchema = z
     experimentalArticulatedBody: articulatedBodySelectionSchema.optional(),
     experimentalFullBodySkeleton: fullBodySkeletonEditionSchema.optional(),
     experimentalDynamicBalance: dynamicBalanceEditionSchema.optional(),
+    experimentalPersistentContact: persistentContactEditionSchema.optional(),
+    experimentalMotorPrimitives: motorPrimitivesEditionSchema.optional(),
+    persistentBallContact: persistentBallContactSchema.optional(),
     experimentalPostImpactStance: postImpactStanceEditionSchema.optional(),
     experimentalComposedLegContact: composedLegContactEditionSchema.optional(),
     pendingStrike: pendingStrikeSchema.optional(),
@@ -1506,6 +1517,30 @@ export const tacticalMatchStateSchema = z
         code: 'custom',
         path: ['experimentalDynamicBalance'],
         message: 'Dynamic balance requires the selected full skeleton and coupled limb contact',
+      });
+    if (
+      state.experimentalPersistentContact &&
+      (state.experimentalDynamicBalance !== GROUNDED_RECOVERY_BALANCE ||
+        state.experimentalContactTimeline !== 'standing-contact-dev-v1' ||
+        state.integrationProfile)
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['experimentalPersistentContact'],
+        message:
+          'Persistent contact requires unprofiled grounded recovery on the shared contact timeline',
+      });
+    if (state.persistentBallContact && !state.experimentalPersistentContact)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['persistentBallContact'],
+        message: 'Active ball contact requires the selected persistent contact edition',
+      });
+    if (state.experimentalMotorPrimitives && !state.experimentalPersistentContact)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['experimentalMotorPrimitives'],
+        message: 'Integrated motor primitives require the persistent contact edition',
       });
     if (
       (state.experimentalFullBodySkeleton || individualBodies) &&

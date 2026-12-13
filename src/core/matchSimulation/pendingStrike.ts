@@ -30,6 +30,8 @@ import { relativeTemporalFootAt } from './temporalFootTrajectory';
 import { constrainArticulatedFoot, type footJointWorkspaceSchema } from './articulatedFootLimit';
 import { predictFlightBelief } from './ballFlightBelief';
 import { forecastObservedBallStep } from './ballOrientedMovement';
+import { motorPrimitivesFor } from './motorPrimitives';
+import { endPerformanceSpan, startPerformanceSpan } from './performanceProfiling';
 import type { z } from 'zod';
 
 type V = FlightPoint;
@@ -111,17 +113,21 @@ export const commitPendingPass = (
   const observed = observe ? observedPassBall(state, actor) : undefined;
   if (observe && !observed) return state;
 
+  const primitive = motorPrimitivesFor(state)?.groundPass;
+  const span = primitive ? startPerformanceSpan('motor_ground_pass_primitive') : undefined;
   let selectedRequest = request;
-  let duration: number = TEMPORAL_STRIKE.swingSeconds;
+  let duration: number = primitive?.swingDurations[0] ?? TEMPORAL_STRIKE.swingSeconds;
   let plan;
   if (observed) {
-    const durations = [duration, duration + strikePlanningStep, duration + 2 * strikePlanningStep];
+    const durations = primitive?.swingDurations ?? [
+      duration,
+      duration + strikePlanningStep,
+      duration + 2 * strikePlanningStep,
+    ];
+    const onset = primitive?.nominalOnset ?? TEMPORAL_STRIKE.nominalOnset;
     let bestScale = -1;
     for (const swingSeconds of durations) {
-      const forecast = forecastObservedBallStep(
-        observed,
-        TEMPORAL_STRIKE.nominalOnset + swingSeconds,
-      );
+      const forecast = forecastObservedBallStep(observed, onset + swingSeconds);
       if (forecast.position.z > 0.24) continue;
       const candidate = {
         ...request,
@@ -149,7 +155,10 @@ export const commitPendingPass = (
       if (scale === 1) break;
     }
   }
-  if (observed && !plan) return state;
+  if (observed && !plan) {
+    endPerformanceSpan('motor_ground_pass_primitive', span);
+    return state;
+  }
   plan ??= prepareTemporalStrike(state, actor, request);
   // Preparation clock remains live even when the selected instant was hurried.
   // The contact solver will still reject an insufficient physical preparation.
@@ -177,6 +186,7 @@ export const commitPendingPass = (
     perturbation,
     passDiagnostic: release.lastPassDiagnostic,
   });
+  endPerformanceSpan('motor_ground_pass_primitive', span);
   return {
     ...recordExecution(prepared, 'pending-low-pass', 'pendingStrike.commitPendingPass'),
     pendingStrike,
@@ -348,6 +358,7 @@ const canonicalStrikeFootTrajectory = (
   dt: number,
   local: number,
   recovery?: NonNullable<TacticalMatchState['recoveringFeet']>[number],
+  usePassPrimitive = false,
 ) => {
   const a = footAnchor(before, foot),
     b = footAnchor(after, foot);
@@ -471,11 +482,14 @@ const canonicalStrikeFootTrajectory = (
   const [, , c, d] = pending.path.controls;
   // A cubic's second derivative is a segment between its endpoint derivatives.
   // The following linear deceleration has its own finite acceleration bound.
-  const strokeAcceleration = Math.max(
-    (6 * norm(c)) / pending.path.duration ** 2,
-    (6 * norm(sub(d, scale(c, 2)))) / pending.path.duration ** 2,
-    norm(pending.path.finalVelocity) / TEMPORAL_STRIKE.followThroughSeconds,
-  );
+  const strokeAcceleration =
+    usePassPrimitive && (preparing || completed)
+      ? 0
+      : Math.max(
+          (6 * norm(c)) / pending.path.duration ** 2,
+          (6 * norm(sub(d, scale(c, 2)))) / pending.path.duration ** 2,
+          norm(pending.path.finalVelocity) / TEMPORAL_STRIKE.followThroughSeconds,
+        );
   return {
     position: add(position, offset),
     velocity: add(

@@ -6,14 +6,34 @@ import { withFullBodySkeleton } from '../../../core/matchSimulation/fullBodySkel
 import { defaultBodyMorphology } from '../../../core/matchSimulation/bodyMorphology';
 import { captureReplaySnapshot } from '../../../core/matchSimulation/matchReplay';
 import { stepTacticalMatch } from '../../../core/matchSimulation/matchSimulation';
+import {
+  tacticalMatchStateSchema,
+  type TacticalMatchState,
+} from '../../../core/matchSimulation/matchState';
+import { GROUNDED_RECOVERY_BALANCE } from '../../../core/matchSimulation/dynamicBalanceState';
+import {
+  MOTOR_PRIMITIVES_EDITION,
+  PERSISTENT_CONTACT_EDITION,
+} from '../../../core/matchSimulation/physicalIntegrationEdition';
 import { PlayerModel, PlayerModelResources } from './playerModel';
 import { replaySnapshotToFrame, interpolatePresentationFrames } from './replay';
 import { DEFAULT_KITS } from './model';
 
-it.each(['ordinary', 'weak-foot', 'turn', 'advance', 'miss'] as const)(
+it.each(['ordinary', 'weak-foot', 'turn', 'advance', 'miss', 'H'] as const)(
   'matches all segment world transforms throughout %s and seeking',
   (name) => {
-    let state = withFullBodySkeleton(selectPr224Body(createPr224PassScene(name).selected));
+    let state = withFullBodySkeleton(
+      selectPr224Body(createPr224PassScene(name === 'H' ? 'ordinary' : name).selected),
+    );
+    if (name === 'H') {
+      state = {
+        ...state,
+        experimentalComposedLegContact: 'composed-leg-impulse-dev-v2',
+        experimentalDynamicBalance: GROUNDED_RECOVERY_BALANCE,
+        experimentalPersistentContact: PERSISTENT_CONTACT_EDITION,
+        experimentalMotorPrimitives: MOTOR_PRIMITIVES_EDITION,
+      };
+    }
     const actorId = state.pendingStrike!.actorId;
     const first = replaySnapshotToFrame(captureReplaySnapshot(state, 0));
     const resources = new PlayerModelResources(),
@@ -25,6 +45,13 @@ it.each(['ordinary', 'weak-foot', 'turn', 'advance', 'miss'] as const)(
     let previous = first;
     for (let i = 0; i < 32; i++) {
       const current = replaySnapshotToFrame(captureReplaySnapshot(state, 0));
+      if (name === 'H') {
+        expect(state.safetyHalt).toBeUndefined();
+        const restored = tacticalMatchStateSchema.parse(
+          JSON.parse(JSON.stringify(state)),
+        ) as unknown as TacticalMatchState;
+        expect(replaySnapshotToFrame(captureReplaySnapshot(restored, 0))).toEqual(current);
+      }
       const p = current.players.find((p) => p.id === actorId)!;
       rig.root.position.set(p.x - 52.5, 0, p.y - 34);
       rig.root.rotation.y = p.facing ?? 0;

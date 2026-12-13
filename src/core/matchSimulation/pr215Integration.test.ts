@@ -20,6 +20,14 @@ import {
 import { advancePendingStrikeInterval } from './pendingStrikeInterval';
 import { captureReplaySnapshot, replaySnapshotSchema } from './matchReplay';
 import { applyRestartScenario } from './restartScenarios';
+import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import { beginStoppage } from './stoppageLedger';
+import {
+  MOTOR_PRIMITIVES_EDITION,
+  MOTOR_PRIMITIVES_PRESET,
+  PERSISTENT_CONTACT_EDITION,
+  PERSISTENT_CONTACT_PRESET,
+} from './physicalIntegrationEdition';
 
 const world = createCanonicalWorldDatabase();
 const setup = {
@@ -161,6 +169,87 @@ describe('PR215 session selection and bounded ordinary contact authority', () =>
     const historical = withIntegrationProfile(s, 'realism-candidate-v1', 'state-value-v1');
     expect(historical.executionWitnesses).toBeUndefined();
     expect(historical.experimentalPlayerBodyImpulse).toBeUndefined();
+  });
+  it('opts into each H recipe and carries its edition through native snapshots and replay', () => {
+    const session = createSingleMatchSession(world, setup);
+    const ordinary = createTacticalMatch(session);
+    const select = (physicalPreset: NonNullable<typeof session.setup.physicalPreset>) =>
+      createTacticalMatch(createSingleMatchSession(world, { ...setup, physicalPreset }));
+    const balance = select('holistic-dynamic-balance-dev-v1');
+    const contacts = select(PERSISTENT_CONTACT_PRESET);
+    const integrated = select(MOTOR_PRIMITIVES_PRESET);
+
+    expect(ordinary.experimentalPersistentContact).toBeUndefined();
+    expect(balance.experimentalPersistentContact).toBeUndefined();
+    expect(balance.experimentalMotorPrimitives).toBeUndefined();
+    expect(contacts.experimentalDynamicBalance).toBe(GROUNDED_RECOVERY_BALANCE);
+    expect(contacts.experimentalMotorPrimitives).toBeUndefined();
+    expect(effectiveHolisticRecipe(reload(contacts))).toMatchObject({
+      id: PERSISTENT_CONTACT_PRESET,
+      persistentContact: PERSISTENT_CONTACT_EDITION,
+    });
+    expect(effectiveHolisticRecipe(reload(integrated))).toMatchObject({
+      id: MOTOR_PRIMITIVES_PRESET,
+      persistentContact: PERSISTENT_CONTACT_EDITION,
+      motorPrimitives: MOTOR_PRIMITIVES_EDITION,
+    });
+    expect(replaySnapshotSchema.parse(captureReplaySnapshot(reload(integrated), 0))).toMatchObject({
+      dynamicBalance: GROUNDED_RECOVERY_BALANCE,
+      persistentContact: PERSISTENT_CONTACT_EDITION,
+      motorPrimitives: MOTOR_PRIMITIVES_EDITION,
+    });
+    expect(
+      tacticalMatchStateSchema.safeParse({
+        ...integrated,
+        experimentalPersistentContact: undefined,
+      }).success,
+    ).toBe(false);
+    expect(
+      tacticalMatchStateSchema.safeParse({
+        ...contacts,
+        experimentalDynamicBalance: 'dynamic-balance-dev-v1',
+      }).success,
+    ).toBe(false);
+    expect(
+      withIntegrationProfile(integrated, 'realism-candidate-v1', 'state-value-v1'),
+    ).not.toHaveProperty('experimentalPersistentContact');
+    expect(
+      withHolisticDevelopment(integrated, 'state-value-v1', 'holistic-dynamic-balance-dev-v1'),
+    ).not.toHaveProperty('experimentalMotorPrimitives');
+  });
+  it('preserves active H contact through storage and drops it when a restart moves the ball', () => {
+    const state = applyRestartScenario(
+      createTacticalMatch(
+        createSingleMatchSession(world, { ...setup, physicalPreset: PERSISTENT_CONTACT_PRESET }),
+      ),
+      'open_play',
+    );
+    state.persistentBallContact = {
+      encounterId: 'native-contact-replay',
+      startedAt: state.time,
+      contacts: 1,
+      surfaces: [
+        {
+          actorId: state.players[0]!.id,
+          surface: 'right_shin',
+          normalImpulse: 0.25,
+          lastImpactAt: state.time,
+        },
+      ],
+    };
+    const native = reload(state);
+    expect(native.persistentBallContact).toEqual(state.persistentBallContact);
+    const snapshot = replaySnapshotSchema.parse(captureReplaySnapshot(native, 0));
+    expect(snapshot.persistentBallContact).toEqual(native.persistentBallContact);
+    expect(
+      tacticalMatchStateSchema.safeParse({ ...native, experimentalPersistentContact: undefined })
+        .success,
+    ).toBe(false);
+    const restart = applyRestartScenario(native, 'corner');
+    expect(restart.persistentBallContact).toBeUndefined();
+    expect(restart.experimentalPersistentContact).toBe(PERSISTENT_CONTACT_EDITION);
+    expect(beginStoppage(native, 'whistle', 'injury').persistentBallContact).toBeUndefined();
+    expect(native.persistentBallContact).toEqual(state.persistentBallContact);
   });
   it('executes real ordinary-phase collisions without a dummy pending pass or challenge', () => {
     const s = looseScene();

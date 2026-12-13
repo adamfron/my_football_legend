@@ -6,6 +6,7 @@ import { motorContactReadyAt, playerContactGeometry } from './ballContactGeometr
 import { canContactAfterThrowIn } from './throwIn';
 import { canParticipatePhysically } from './matchInjuries';
 import { isContinuousFootContact } from './footContact';
+import { isMatchGoalkeeper, MAX_KEEPER_FOOT_CONTACT_HEIGHT } from './matchGoalkeeper';
 
 export const ballAcquisitionSchema = z.object({
   id: z.string(),
@@ -35,6 +36,11 @@ const canGroundContact = (state: TacticalMatchState, player: MatchPlayerState) =
   !state.discipline?.[player.id]?.sentOff &&
   canContactAfterThrowIn(state, player.id) &&
   (state.ball.height ?? 0) < 0.5 &&
+  // A ground acquisition only nominates a foot. Keeper handling needs its
+  // own contact witness and must never put an airborne ball on the turf.
+  (!state.experimentalPersistentContact ||
+    !isMatchGoalkeeper(player) ||
+    (state.ball.height ?? 0) <= MAX_KEEPER_FOOT_CONTACT_HEIGHT) &&
   groundContactDistance(state, player) <= playerContactGeometry(player).footReach;
 
 /** Proximity nominates an attempt. It cannot award secure control/canonical possession. */

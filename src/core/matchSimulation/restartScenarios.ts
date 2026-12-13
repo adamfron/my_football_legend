@@ -91,12 +91,14 @@ const buildRestart = (
     latestAction: _latestAction,
     currentActorId: _currentActorId,
     restart: _restart,
+    persistentBallContact: _encounter,
     ...cleanInput
   } = input;
   void _currentAction;
   void _latestAction;
   void _currentActorId;
   void _restart;
+  void _encounter;
   const state: TacticalMatchState = {
     ...cleanInput,
     scenario,

@@ -1,0 +1,176 @@
+{
+  "comparisonCommit": "044a685860daad7d867804d1493b0fb0febbb5a5",
+  "contactOwnerSha256": "868dc65f4a1c493161cefbcd9ba25d62ae073ab1e351b49e27c18dcf4f88c86d",
+  "checkpoint": {
+    "source": {
+      "path": "docs/performance/pr228/h-paired-17-01-850-input.json.gz",
+      "sha256": "6f8b55392d13230b5167f1d1cb7c28d6f850e3c6d08c5a9b33ca50ab1d3e9cce"
+    },
+    "startAt": 1021.8499999993445,
+    "previousHaltAt": 1021.8749999993445,
+    "previousHaltInput": {
+      "path": "docs\\performance\\pr228\\h-support-gate-paired-halt-input.json.gz",
+      "sha256": "ec45a733c2ec452658ebf0ff0cfe87bea34d48731b62e81bcca57df5a1760df0",
+      "inputSha256": "47d342796555eaeb632e6b48047137658f5641b78f141ed55e6a776fef9a4ce5",
+      "matchesPrevious": true
+    },
+    "finalAt": 1022.4999999993439,
+    "terminalSha256": "3e49c71818fe5c0dd334346a0e6e00079691aa9cdc29e219f57375ea72b55df7",
+    "initialSha256": "116ee5ea9448e4fa02608094dd54dc9013c154efac12515d305feffc61d88d45",
+    "ticks": 26,
+    "eventLimit": 16,
+    "largestSelectedEventCount": 13,
+    "sampleLimit": 192,
+    "largestSearchSampleCount": 119,
+    "smallestGapAtFormerHaltM": 0.0025670186400632428,
+    "sampling": {
+      "segments": 20,
+      "samplesPerSegment": 65,
+      "smallestObservedGapM": 6.18140275077117e-10,
+      "nearestSurface": "footballer_pro_1_21/left_shin",
+      "at": 1021.8801459106526
+    },
+    "bootWork": {
+      "source": "pendingStrikeInterval.unpreparedSwingContact",
+      "at": 1021.8644728995737,
+      "actorId": "footballer_pro_1_21",
+      "detail": {
+        "foot": "left",
+        "swingSpeed": 21.62724208728306,
+        "account": {
+          "before": {
+            "linear": 0,
+            "rotational": 1.8638694248851717e-32
+          },
+          "after": {
+            "linear": 197.42959545619334,
+            "rotational": 3.1949907002856643
+          },
+          "delta": 200.624586156479,
+          "surfaceWork": 301.1513573571696,
+          "contactFrameWork": -100.52677120069058,
+          "residual": -2.842170943040401e-14,
+          "surfaces": [
+            {
+              "normal": {
+                "x": 0.20667910622067237,
+                "y": -0.9606685910575778,
+                "z": 0.18547130561699235
+              },
+              "velocity": {
+                "x": 12.202045714844882,
+                "y": -20.336856685393954,
+                "z": 1.8466494359051595
+              },
+              "impulse": {
+                "x": 3.961297247646116,
+                "y": -12.247748238093996,
+                "z": 2.022434004951212
+              },
+              "incomingNormal": -22.40138784279943,
+              "outgoingNormal": 7.737793305010113,
+              "normalImpulse": 12.959847893558104,
+              "incomingTangent": {
+                "x": -7.57214689739246,
+                "y": -1.183453011282527,
+                "z": 2.30816521493147
+              },
+              "outgoingTangent": {
+                "x": -0.11419650059209507,
+                "y": -0.006879882613986865,
+                "z": 0.09161925874171328
+              },
+              "tangentImpulse": {
+                "x": 1.2827674682496637,
+                "y": 0.2023705781309868,
+                "z": -0.3812459044646377
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "pairedH": {
+    "archive": {
+      "path": "docs/performance/pr224-full-match-paired.json",
+      "sha256": "30fc75746a37d9dcf87e13b0e425f74a3faef094d89d7a9917e9f8adee1f3737",
+      "kickoffHash": "ea893255dab1a3c3996c497a5aaadf3a7e7611359b948d67eef0ddd73d50ef2f"
+    },
+    "outcome": {
+      "at": 1313.2500000003947,
+      "status": "first_half",
+      "ticks": 52530,
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "periods": [],
+      "milestones": [
+        {
+          "at": 180.0000000000238,
+          "status": "first_half",
+          "ticks": 7200,
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "nativeHash": "fbb46a7f8afffd0a0874673c2f50f1c9cd8180f8b30411f25354bbd8a828cdf4"
+        },
+        {
+          "at": 599.9999999997282,
+          "status": "first_half",
+          "ticks": 24000,
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "nativeHash": "5de55d47d86404504546f5826c5dc69edc61bf996bd880216c72b6afc920fbe8"
+        }
+      ],
+      "goals": [],
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "pendingStrikeInterval.event_budget",
+        "at": 1313.2750000003948,
+        "intervalStartedAt": 1313.2500000003947,
+        "actorIds": [],
+        "ball": {
+          "x": 42.46135790239771,
+          "y": 31.580582970163942,
+          "z": 0.17023201459662038
+        },
+        "velocity": {
+          "x": 3.805357406563063,
+          "y": 6.531300520636774,
+          "z": -5.650724260675746
+        },
+        "spin": {
+          "x": 15.111958977388051,
+          "y": 71.01832678351781,
+          "z": -8.665710318321432
+        }
+      }
+    },
+    "terminal": {
+      "nativeHash": "44555c5dbe3cc04dab618dc8e84aa3d4d73e2c4c41cb34a8f931ff3d212d2671",
+      "historicalHash": "6dac2ad50d11afd31e129893d98f05ffa50ec8e30cb6b3fef343f05b15821f7b",
+      "matchesHistorical": null
+    },
+    "haltInput": {
+      "path": "docs/performance/pr228/h-paired-after-17-01-halt-input.json.gz",
+      "sha256": "fb15efee30ad11549a53dafb7e0c27ff935c07307edc1c7dcfb2633330bd9407",
+      "inputSha256": "a7b1d92e5ba3d61c5e8c264d164816e4b16643570f8ede6ddd01998438bfbfec"
+    },
+    "milestoneParity": [
+      {
+        "at": 180.0000000000238,
+        "matchesPrevious": true
+      },
+      {
+        "at": 599.9999999997282,
+        "matchesPrevious": true
+      }
+    ]
+  }
+}

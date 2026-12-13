@@ -29,6 +29,7 @@ import {
   initializeArticulatedPlayer,
   reanchorArticulatedSpawn,
 } from './articulatedGait';
+import { motorPrimitivesFor } from './motorPrimitives';
 import { advanceDynamicBalance } from './dynamicBalance';
 import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
 import { activeArticulatedFoot, type BodyPoint } from './articulatedBodyState';
@@ -86,7 +87,11 @@ import {
 import { advanceReceivingPositions, receivingPositionTarget } from './receivingPositions';
 import { advanceTeamTempo } from './teamTempo';
 import { deriveCarryPursuit } from './carryPursuit';
-import { isMatchGoalkeeper, ensureMatchGoalkeepers } from './matchGoalkeeper';
+import {
+  isMatchGoalkeeper,
+  ensureMatchGoalkeepers,
+  MAX_KEEPER_FOOT_CONTACT_HEIGHT,
+} from './matchGoalkeeper';
 import { findMatchParticipant } from './matchParticipants';
 import { isRestartSetup, isLiveRestartSetup, isRestartDecisionBoundary } from './restartPhase';
 import { advanceMatchFitness, createMatchFitness, recoverHalftimeFitness } from './matchFitness';
@@ -663,7 +668,7 @@ const changePossession = (
     isMatchGoalkeeper(receivingActor) &&
     !state.ball.heldByKeeperId &&
     !state.ball.shot &&
-    (state.ball.height ?? BALL_RADIUS) <= 0.24;
+    (state.ball.height ?? BALL_RADIUS) <= MAX_KEEPER_FOOT_CONTACT_HEIGHT;
   if (
     state.experimentalPlayerBodyImpulse === 'upright-cluster-dev-v1' &&
     receivingActor &&
@@ -2173,6 +2178,7 @@ const stepTacticalMatchCore = (
   endPerformanceSpan('tactical_planning', planningSpan);
   const movementSpan = startPerformanceSpan('movement_physics');
   const ordinaryContactInterval = ownsOrdinaryLowBallInterval(state, dt);
+  const gaitPrimitive = motorPrimitivesFor(state)?.locomotion;
   const clusterParticipants = multiBodyParticipants(state, dt);
   const cooperativePress =
     state.ball.ownerId && !isRestartSetup(state) && !state.postGoal
@@ -2746,6 +2752,7 @@ const stepTacticalMatchCore = (
               dt,
               activeArticulatedFoot(state, player.id),
               articulatedMotor?.angularVelocity,
+              gaitPrimitive,
             ),
           }
         : {}),
@@ -3972,6 +3979,7 @@ const clearTransientPeriodState = (state: TacticalMatchState): TacticalMatchStat
     _pending,
   ];
   const next = endStoppage(stable, state.status === 'abandoned' ? 'abandoned' : 'period_end');
+  delete next.persistentBallContact;
   delete next.postGoal;
   delete next.restartReentry;
   delete next.restartTouchRestriction;

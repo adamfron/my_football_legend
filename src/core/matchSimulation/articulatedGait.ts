@@ -8,6 +8,8 @@ import {
   type ArticulatedStance,
 } from './articulatedBodyState';
 import { GROUNDED_RECOVERY_BALANCE } from './dynamicBalanceState';
+import type { LocomotionPrimitive } from './motorPrimitives';
+import { endPerformanceSpan, startPerformanceSpan } from './performanceProfiling';
 
 /** PR216 engineering reference, not measured cleat calibration. Stance duration
  * is bounded by seven ticks and shortened against anticipated root travel. */
@@ -24,6 +26,9 @@ export const withoutArticulatedBody = (state: TacticalMatchState): TacticalMatch
     experimentalComposedLegContact: _limbs,
     experimentalFullBodySkeleton: _skeleton,
     experimentalDynamicBalance: _balance,
+    experimentalPersistentContact: _persistentContact,
+    experimentalMotorPrimitives: _motorPrimitives,
+    persistentBallContact: _encounter,
     lastLimbContacts: _lastLimbContacts,
     experimentalObservedStrikePreparation: _preparation,
     ...rest
@@ -33,6 +38,9 @@ export const withoutArticulatedBody = (state: TacticalMatchState): TacticalMatch
   void _limbs;
   void _skeleton;
   void _balance;
+  void _persistentContact;
+  void _motorPrimitives;
+  void _encounter;
   void _lastLimbContacts;
   void _preparation;
   const clear = (p: MatchPlayerState) => {
@@ -330,6 +338,7 @@ export const advanceArticulatedStance = (
   dt: number,
   activeFoot?: 'left' | 'right',
   angularVelocity = before.articulatedStance?.angularVelocity ?? 0,
+  primitive?: LocomotionPrimitive,
 ): ArticulatedStance => {
   const old = before.articulatedStance!;
   const recovery = old.dynamicBalance?.recovery;
@@ -349,6 +358,7 @@ export const advanceArticulatedStance = (
     old.right.z <= 0.04 + 1e-8
   )
     return { ...old, elapsed: 0, angularVelocity };
+  const span = primitive ? startPerformanceSpan('motor_locomotion_primitive') : undefined;
   const nominal = deriveLowerBodyGeometry({ ...after, articulatedStance: undefined });
   let duration = Math.min(old.stepSeconds, old.elapsed + stepSeconds(before));
   const next: ArticulatedStance = {
@@ -411,22 +421,21 @@ export const advanceArticulatedStance = (
   let d = 0;
   // With no ground support in a real jump, both finite legs follow the existing
   // ballistic root. This supplies no additional ground or COM impulse.
+  const lift = (primitive?.swingLiftMetres ?? 0.08) * Math.sin((Math.PI * next.elapsed) / duration);
+  const lead = primitive?.rootLeadSeconds ?? 0.05;
   for (const foot of after.verticalJump?.height
     ? (['left', 'right'] as const)
     : ([swing] as const)) {
-    const normalTarget = {
-      ...nominal[foot].foot,
-      x: nominal[foot].foot.x + after.velocity.x * 0.05,
-      y: nominal[foot].foot.y + after.velocity.y * 0.05,
-      z: nominal[foot].foot.z + 0.08 * Math.sin((Math.PI * next.elapsed) / duration),
-    };
+    const nominalFoot = nominal[foot].foot;
     const destination =
       recovery?.foot === foot && foot !== activeFoot && !after.verticalJump?.height
-        ? {
-            ...recovery.target,
-            z: recovery.target.z + 0.08 * Math.sin((Math.PI * next.elapsed) / duration),
-          }
-        : normalTarget;
+        ? { ...recovery.target, z: recovery.target.z + lift }
+        : {
+            ...nominalFoot,
+            x: nominalFoot.x + after.velocity.x * lead,
+            y: nominalFoot.y + after.velocity.y * lead,
+            z: nominalFoot.z + lift,
+          };
     const hip = nominal[foot].hip;
     const horizontal = Math.hypot(destination.x - hip.x, destination.y - hip.y);
     const reach = individualFootReach(
@@ -481,5 +490,6 @@ export const advanceArticulatedStance = (
   } catch {
     next.support = null;
   }
+  endPerformanceSpan('motor_locomotion_primitive', span);
   return next;
 };

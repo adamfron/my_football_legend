@@ -6,6 +6,14 @@ Właściciel ukończył ręcznie 25 sezonów i potwierdził przyjemność z obec
 
 ## Priorytety i zależności
 
+**Destylacja ruchu w kanonicznym MatchEngine.** Silnik może wykorzystywać
+powtarzalne, parametryzowane wzorce lokomocji, zagrań i odzyskiwania równowagi.
+Aktualna geometria, podpora, percepcja i kontakt określają wykonalność oraz
+przebieg ruchu. Destylacja statystyczna ma odrębną bramkę jakości pełnych
+meczów i służy symulacji w tle. Późniejsza destylacja prezentacyjna służy
+inscenizacji wizualnej, a widok uczestników kanonicznego meczu korzysta z jego
+rzeczywistej pozy. [Raport PR228](PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
+
 ### Uzgodniona kolejność rozwoju — PR213
 
 1. **Kanoniczny fizyczny i decyzyjny MatchEngine.** Doprowadzić zintegrowane zachowanie fizyczne, poznawcze, taktyczne i zgodne z przepisami do dostatecznie wiarygodnego, stabilnego poziomu. Po lokalnych bramkach przechodzić do coraz szerszych prób integracji i reprezentatywnych pełnych meczów. Celem jest wiarygodna piłka, nie niekończące się izolowane laboratoria.
