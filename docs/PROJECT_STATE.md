@@ -5,9 +5,9 @@ G v2 z merge PR227. H sprawdza pamięć kontaktu między krokami oraz trzy
 wzorce motoryczne w istniejących kontrolerach. Profil utrzymywany to PR201/B.
 Po poprawce docisku przy murawie replay od 71:58.875 przechodzi 26 kroków
 bez zatrzymania i bez nakładania nóg na piłkę powyżej tolerancji w próbkach.
-W najnowszej próbie `paired` H doszedł do przerwy przy 47:00 i zatrzymał
-się w drugiej połowie przy 51:09.975, po poprawkach kontaktów z 17:01.875
-i 21:53.275.
+Kontynuacja `paired` H z natywnych zapisów zakończyła się wynikiem 1:0
+przy 96:00. Wspólna reakcja nogi i murawy oraz ponowne uzbrojenie kontaktu
+po rozdzieleniu buta i piłki działają w dotychczasowym budżecie solvera.
 Decyzja dla H to **RETAIN_EXPERIMENTAL**.
 [Raport PR228](PR228_PERSISTENT_CONTACT_AND_DYNAMIC_STABILITY.md).
 

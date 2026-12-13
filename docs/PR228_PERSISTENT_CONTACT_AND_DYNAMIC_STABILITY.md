@@ -30,6 +30,35 @@ Baseline `1eac69eba467996a0996f2524d303203286a5817` points to tree
 archive's source hash. The existing G v1 replay checks remain useful for
 historical continuity. The G v2 controls explicitly select grounded recovery.
 
+## Paired match continuation
+
+The [source state at 51:09.950](performance/pr228/h-paired-after-21-53-halt-input.json.gz)
+reproduces the sequence of opposing shin impacts at the pitch. The coupled
+response now includes the pitch normal in the same solve when an observed
+limb load presses a supported ball against the turf. Only a recorded pitch
+impulse carries that response forward to the next tick. A blocked knee landing
+ends at the measured ankle. Its thigh and shin stay in the race across the
+ground-impact boundary. A stationary ball that has cleared a previously
+touching boot can also meet a new swing through the ordinary swept strike.
+The limits remain 16 events per tick, 192 samples per composed-leg search,
+and 2560 foot evaluations.
+
+A traced continuation through native snapshots reached `full_time` at
+5760 s (96:00), with a 1–0 home win and no terminal halt. The
+[receipt](performance/pr228/continuation-full-time.json) includes the
+unchanged match seed, intermediate source hashes, and the states before
+the observed interruptions. The kickoff variant that encountered a keeper
+acquisition at 10:44.100 also retains its input. In the persistent-contact
+edition, an attempted ground acquisition by the keeper must be inside the
+same foot-contact height range used by the possession resolver.
+The [source state before 33:51.870](performance/pr228/h-paired-33-51-shin-input.json.gz)
+captures the separate case of a shin pressing a grounded ball beside its
+swing boot. The coupled impulse uses the shin and the pitch there.
+
+The integration decision remains **RETAIN_EXPERIMENTAL**. Compliant loading
+and keeper limb geometry beyond the current foot-contact range remain
+dependencies for promotion.
+
 ## Paired follow-up at 21:53.275
 
 The [source state at 21:53.250](performance/pr228/h-paired-after-17-01-halt-input.json.gz)

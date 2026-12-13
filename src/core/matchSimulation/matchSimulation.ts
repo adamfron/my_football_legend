@@ -87,7 +87,11 @@ import {
 import { advanceReceivingPositions, receivingPositionTarget } from './receivingPositions';
 import { advanceTeamTempo } from './teamTempo';
 import { deriveCarryPursuit } from './carryPursuit';
-import { isMatchGoalkeeper, ensureMatchGoalkeepers } from './matchGoalkeeper';
+import {
+  isMatchGoalkeeper,
+  ensureMatchGoalkeepers,
+  MAX_KEEPER_FOOT_CONTACT_HEIGHT,
+} from './matchGoalkeeper';
 import { findMatchParticipant } from './matchParticipants';
 import { isRestartSetup, isLiveRestartSetup, isRestartDecisionBoundary } from './restartPhase';
 import { advanceMatchFitness, createMatchFitness, recoverHalftimeFitness } from './matchFitness';
@@ -664,7 +668,7 @@ const changePossession = (
     isMatchGoalkeeper(receivingActor) &&
     !state.ball.heldByKeeperId &&
     !state.ball.shot &&
-    (state.ball.height ?? BALL_RADIUS) <= 0.24;
+    (state.ball.height ?? BALL_RADIUS) <= MAX_KEEPER_FOOT_CONTACT_HEIGHT;
   if (
     state.experimentalPlayerBodyImpulse === 'upright-cluster-dev-v1' &&
     receivingActor &&

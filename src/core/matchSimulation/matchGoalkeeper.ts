@@ -1,5 +1,7 @@
 import type { MatchPlayerState, TacticalMatchState } from './matchState';
 
+export const MAX_KEEPER_FOOT_CONTACT_HEIGHT = 0.24;
+
 /** A temporary appointment changes match responsibility, never a footballer's real profile. */
 export const isMatchGoalkeeper = (
   player: Pick<MatchPlayerState, 'profile'> & Partial<Pick<MatchPlayerState, 'goalkeeperRole'>>,

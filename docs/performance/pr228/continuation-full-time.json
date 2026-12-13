@@ -1,0 +1,303 @@
+{
+  "fixture": "paired",
+  "edition": "H",
+  "seed": "lab-mw3xhr6o",
+  "kickoffArchive": {
+    "path": "docs/performance/pr224-full-match-paired.json",
+    "sha256": "30fc75746a37d9dcf87e13b0e425f74a3faef094d89d7a9917e9f8adee1f3737",
+    "kickoffHash": "ea893255dab1a3c3996c497a5aaadf3a7e7611359b948d67eef0ddd73d50ef2f"
+  },
+  "budgets": {
+    "events": 16,
+    "composedLegSamples": 192,
+    "footEvaluations": 2560
+  },
+  "archives": [
+    {
+      "file": "h-paired-after-21-53-halt-input.json.gz",
+      "sha256": "7967805f6fc938fb489e016c948a804b4dc155faea9c9b05490f64d7c484fe04",
+      "inputHash": "fbbd5b0b6cc4286e7c8cb5f9b5967b6d651d81288f82a2ee0d24b33ebd2ae20c",
+      "startAt": 3069.9500000009093,
+      "contactOwnerSha256": "370f7d1b3bf89fdaffa97ee711279fe2ebb76807f05b44135002e029cbbf5f85",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "pendingStrikeInterval.event_budget",
+        "at": 3069.9750000009094,
+        "intervalStartedAt": 3069.9500000009093,
+        "actorIds": [],
+        "ball": {
+          "x": 85.53555143677315,
+          "y": 46.11698154444117,
+          "z": 0.11042051057838441
+        },
+        "velocity": {
+          "x": -5.624110192364592,
+          "y": -0.7144902170783025,
+          "z": 2.787115608851478
+        },
+        "spin": {
+          "x": 15.1145725515275,
+          "y": -71.09643146050776,
+          "z": 89.31740418351613
+        }
+      }
+    },
+    {
+      "file": "h-paired-33-51-shin-input.json.gz",
+      "sha256": "d65051eb80be55ff7db3c71510861ad461183d8e5fd77cb310a1b8e49791e9b7",
+      "inputHash": "5ee7cd9da3fc101b4bf6aee557608afa48e2be54cf7e20442e527ddeb56b969c",
+      "startAt": 2031.6500000030082,
+      "contactOwnerSha256": "8508867e786b7577f9e8d5ee7f8b80b82a64b22d999a8da6418561a1036da469",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "unresolved_composed_leg_contact_geometry",
+        "at": 2031.8699620572354,
+        "intervalStartedAt": 2031.850000003009,
+        "actorIds": ["footballer_pro_1_19"],
+        "ball": {
+          "x": 14.68532854905746,
+          "y": 26.82234815978632,
+          "z": 0.30094965364778237
+        },
+        "velocity": {
+          "x": 0.23595695034229325,
+          "y": 2.439252347574653,
+          "z": 0.022406034730096835
+        },
+        "spin": {
+          "x": 6.572706575778071,
+          "y": -2.144084075587553,
+          "z": 0.9145011289191392
+        }
+      }
+    },
+    {
+      "file": "h-paired-57-57-knee-input.json.gz",
+      "sha256": "9bd2b108f988aa1c48e8cb885658662dba04c8d84ab8265bd6c0440a22a2004c",
+      "inputHash": "7463bfe9b9b8f0ff9304fac018f242ed84231da3309a3789859554a4f09f63ff",
+      "startAt": 3477.225000002391,
+      "contactOwnerSha256": "e500005555e26db5f6d4d0f2a6206a277e045e47d4a13754f2a79c10e63f0c07",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "unresolved_composed_leg_contact_geometry",
+        "at": 3477.250000002391,
+        "intervalStartedAt": 3477.250000002391,
+        "actorIds": ["footballer_pro_9_22"],
+        "ball": {
+          "x": 47.94678885261396,
+          "y": 25.179008468900076,
+          "z": 0.13314264735313325
+        },
+        "velocity": {
+          "x": 1.8034125301088184,
+          "y": -3.060777619793891,
+          "z": 2.276990699973512
+        },
+        "spin": {
+          "x": 27.788455181774296,
+          "y": 16.378313582660045,
+          "z": -10.221149984218423
+        }
+      }
+    },
+    {
+      "file": "h-paired-65-35-boot-input.json.gz",
+      "sha256": "e28768fb07a9e89a721217e61748df5abec4f03ac1c2717f8622eaf85220d487",
+      "inputHash": "e0af59d81150a5a7b6d347febdd6a1a61802170a9c509eaaa7085123e3e967ac",
+      "startAt": 3935.175000004057,
+      "contactOwnerSha256": "6f2e6b7d0219b2ba635ad7bea83c6b19f4df0fe5033220d491a0e3387993f007",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "pendingStrikeInterval.event_budget",
+        "at": 3935.2500000040573,
+        "intervalStartedAt": 3935.225000004057,
+        "actorIds": [],
+        "ball": {
+          "x": 34.019919765219555,
+          "y": 32.655092406089246,
+          "z": 0.11601916356555098
+        },
+        "velocity": {
+          "x": -0.029233450085600427,
+          "y": -3.3141448811137817,
+          "z": 1.824694021581714
+        },
+        "spin": {
+          "x": 0.015618076615910515,
+          "y": -0.44603993949245413,
+          "z": 0.4485852883976229
+        }
+      }
+    },
+    {
+      "file": "h-paired-82-40-shin-input.json.gz",
+      "sha256": "515ccc2b756d571f84497eefa58582672eaa12debce329d5588ef2ce94f1c097",
+      "inputHash": "a51f7624620ea525291d6de3baf49da4b9a2c8d468ea5c1c549eda64a01ef632",
+      "startAt": 4960.3249999920645,
+      "contactOwnerSha256": "8f6226e52698fdbbb882b859d106de2239b5c5c4f35c8657f4024350254e32d2",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "unresolved_composed_leg_contact_geometry",
+        "at": 4960.382277335579,
+        "intervalStartedAt": 4960.374999992064,
+        "actorIds": ["footballer_pro_1_7"],
+        "ball": {
+          "x": 5.065455652000396,
+          "y": 32.688279911534146,
+          "z": 0.2289813966551523
+        },
+        "velocity": {
+          "x": 5.886160451264036,
+          "y": 4.357433522776232,
+          "z": 3.989624201610694
+        },
+        "spin": {
+          "x": -39.62808383968501,
+          "y": -59.81070771051679,
+          "z": 48.73057670238131
+        }
+      }
+    },
+    {
+      "file": "h-paired-90-29-knee-input.json.gz",
+      "sha256": "6cccf187fefc65f795e718a18ac30e8039148666a248848a10a3119b99bcf81b",
+      "inputHash": "7814dccd8c07ff0550a428571c77f5b92bf65cc9978f952a3df9a1cb6c71aa40",
+      "startAt": 5429.749999985233,
+      "contactOwnerSha256": "08730354cd57329666384d51b63f1f8e5810c53f364275b54c73579392594f8a",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "unresolved_composed_leg_contact_geometry",
+        "at": 5429.850050119539,
+        "intervalStartedAt": 5429.849999985232,
+        "actorIds": ["footballer_pro_9_16"],
+        "ball": {
+          "x": 59.96231770192741,
+          "y": 4.522093384452298,
+          "z": 0.12372416011797409
+        },
+        "velocity": {
+          "x": -0.0036189594295433607,
+          "y": -12.368807149295062,
+          "z": -7.641027714235263
+        },
+        "spin": {
+          "x": 7.414572737649404,
+          "y": -0.5487386886200358,
+          "z": 0.5162726658063299
+        }
+      }
+    },
+    {
+      "file": "h-paired-10-44-keeper-input.json.gz",
+      "sha256": "59fbd56f34e45abfabc10c6caab1f0d1269daadaea0371faafacd079b4dfbb9a",
+      "inputHash": "ba0b14a7c7aeee786117111e29d7f18ed9a866e39895bee3ed07aa402d6ca121",
+      "startAt": 644.0749999996881,
+      "contactOwnerSha256": "08730354cd57329666384d51b63f1f8e5810c53f364275b54c73579392594f8a",
+      "halt": {
+        "kind": "physical_contact",
+        "reason": "initial_penetration",
+        "at": 644.0999999996881,
+        "intervalStartedAt": 644.0999999996881,
+        "actorIds": ["footballer_pro_9_0"],
+        "ball": {
+          "x": 2.461028150086657,
+          "y": 34.380536550740636,
+          "z": 0.11
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "spin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "foot": {
+          "x": 2.45299243745988,
+          "y": 34.34467614871297,
+          "z": 0.04000000000000001
+        },
+        "footVelocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "footRadius": 0.035,
+        "ballRadius": 0.11,
+        "gap": -0.06593963628336912,
+        "relativeClosingSpeed": 0
+      }
+    }
+  ],
+  "resumedMatch": {
+    "at": 5760,
+    "status": "full_time",
+    "ticks": 230401,
+    "score": {
+      "home": 1,
+      "away": 0
+    },
+    "periods": [
+      {
+        "status": "half_time",
+        "at": 2820,
+        "score": {
+          "home": 0,
+          "away": 0
+        }
+      }
+    ],
+    "milestones": [
+      {
+        "at": 180.0000000000238,
+        "status": "first_half",
+        "ticks": 7200,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "nativeHash": "fbb46a7f8afffd0a0874673c2f50f1c9cd8180f8b30411f25354bbd8a828cdf4"
+      },
+      {
+        "at": 599.9999999997282,
+        "status": "first_half",
+        "ticks": 24000,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "nativeHash": "5de55d47d86404504546f5826c5dc69edc61bf996bd880216c72b6afc920fbe8"
+      },
+      {
+        "at": 2820,
+        "status": "half_time",
+        "ticks": 112800,
+        "score": {
+          "home": 0,
+          "away": 0
+        },
+        "nativeHash": "eb232b2cbf888f55293d274bef2a49e938e05536f9a4bc6e0659c090ab42109e"
+      }
+    ],
+    "goals": [
+      {
+        "at": 4150.025000003856,
+        "score": {
+          "home": 1,
+          "away": 0
+        }
+      }
+    ],
+    "halt": null,
+    "contactOwnerSha256": "b2fa7bfe50df1ab9e1a199bb89bb6a199ed2e35f19dabe215d4a4a0643f8678d",
+    "terminalHash": "6c5ee37df0718fb49ae2a08a1dd472438782e66f6eae500051679b8777fc9300"
+  },
+  "keeperAcquisitionReplay": {
+    "source": "h-paired-10-44-keeper-input.json.gz",
+    "finalAt": 644.3749999996878,
+    "halt": null,
+    "minimumKeeperReferenceLegGapMetres": -0.11674356680786013
+  }
+}
